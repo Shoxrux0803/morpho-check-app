@@ -18,7 +18,7 @@
     "bootstrap-icons": "^1.13.1",
     "chart.js": "^4.5.0",
     "d3-scale": "^4.0.2",
-    "framer-motion": "^12.23.22",
+    "framer-motion": "^12.40.0",
     "html-to-image": "^1.11.13",
     "html2canvas": "^1.4.1",
     "idb-keyval": "^6.2.2",
