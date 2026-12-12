@@ -46,9 +46,6 @@ def _hash_value(value: str) -> str:
 
 
 def _client_ip(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
     return request.client.host if request.client else ""
 
 
@@ -180,6 +177,18 @@ def _validate_active_user(user: User):
     return user
 
 
+def _find_token_user(db: Session, subject: str):
+    if not isinstance(subject, str):
+        return None
+    if subject.startswith("user:"):
+        identifier = subject.removeprefix("user:")
+        if not identifier.isdecimal():
+            return None
+        return db.query(User).filter(User.id == int(identifier)).first()
+    # Keep existing email-based tokens working until they expire.
+    return db.query(User).filter(User.email == subject).first()
+
+
 def get_current_user(
     token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
 ):
@@ -196,7 +205,7 @@ def get_current_user(
     except JWTError:
         raise credentials_exception
 
-    user = db.query(User).filter(User.email == email).first()
+    user = _find_token_user(db, email)
     if user is None:
         raise credentials_exception
     _validate_active_user(user)
@@ -230,16 +239,9 @@ def get_optional_user(
 ):
     if not token:
         return None
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email:
-            user = db.query(User).filter(User.email == email).first()
-            if user and getattr(user, "is_deleted", 0) != 1:
-                return user
-    except JWTError:
-        return None
-    return None
+    # A supplied but expired token must not silently become an anonymous
+    # analysis: offline clients would otherwise remove an unsaved record.
+    return get_current_user(token=token, db=db)
 
 
 def get_current_superadmin(current_user: User = Depends(get_current_user)):
@@ -373,7 +375,7 @@ def login(request: Request, user_in: UserLogin, db: Session = Depends(get_db)):
                 raise
             _trust_device(db, user.id, device_hash, request)
 
-    access_token = create_access_token(data={"sub": user.email, "role": user.role})
+    access_token = create_access_token(data={"sub": f"user:{user.id}", "role": user.role})
 
     # Success Login Logging
     record_audit_log(
@@ -432,7 +434,7 @@ def change_password(
 
     # Update password
     current_user.hashed_password = get_password_hash(new_pwd)
-    current_user.plain_password = new_pwd
+    current_user.plain_password = None
 
     # Audit log
     record_audit_log(

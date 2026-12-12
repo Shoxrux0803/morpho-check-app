@@ -73,12 +73,6 @@ def seed_clinical_settings():
 
     # 3. Interpretations (from indices_service.py - qisqacha)
     interpretations = {
-        "hmai_optimal": {
-            "uz": "muhitga nisbatan optimal morfologik moslashuv",
-            "ru": "оптимальная морфологическая адаптация к среде",
-            "en": "optimal morphological adaptation to the environment",
-            "kz": "қоршаған ортаға оңтайлы морфологиялық бейімделу",
-        },
         "astenik": {
             "uz": "astenik",
             "ru": "астенический",

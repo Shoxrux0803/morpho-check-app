@@ -97,6 +97,16 @@ def get_effective_admin_permissions(user: Optional[Any]) -> dict[str, bool]:
 
 def filter_payload_by_permissions(payload: dict[str, Any], permissions: dict[str, bool]) -> dict[str, Any]:
     data = deepcopy(payload)
+    morphology_allowed = permissions.get("bioimpedance", True) and all(
+        permissions.get(key, True)
+        for key in ("shoulder_length", "arm_elbow_length", "thigh_length", "calf_length")
+    )
+    if not morphology_allowed:
+        from services.morphology_indices import MORPHOLOGY_EXPORT_KEYS
+
+        for key in ("morphology_indices", *MORPHOLOGY_EXPORT_KEYS):
+            data.pop(key, None)
+        ((data.get("analysis") or {}).get("indices") or {}).pop("morphology_indices", None)
     for permission_key, field_names in ANTHROPOMETRY_FIELDS.items():
         if not permissions.get(permission_key, True):
             for field_name in field_names:
@@ -131,13 +141,14 @@ def filter_payload_by_permissions(payload: dict[str, Any], permissions: dict[str
         )
         if not has_any_anthropometry:
             for key in (
-                "hmai", "hmai_desc", "mii", "mii_desc", "adi", "adi_desc",
-                "mcri", "mcri_desc", "morphological_type", "biological_age_status",
+                "morphology_indices", "morphological_type", "biological_age_status",
                 "secular_trend", "morphological_type_key",
                 "biological_age_status_key", "secular_trend_key", "advice",
             ):
                 analysis["indices"].pop(key, None)
     if isinstance(analysis, dict):
+        if not permissions.get("bioimpedance", True):
+            (analysis.get("indices") or {}).pop("morphology_indices", None)
         if not permissions.get("shoulder_breadth", True):
             analysis.pop("shoulder_ratio", None)
         if not permissions.get("thigh_circumference", True):

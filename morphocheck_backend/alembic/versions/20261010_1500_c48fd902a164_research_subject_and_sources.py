@@ -1,5 +1,6 @@
 """Persist research subject codes and measurement origins."""
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "c48fd902a164"

@@ -258,8 +258,16 @@ function GrowthPreview({ c, tall = false }) {
       <svg viewBox="0 0 440 160" role="img" aria-label={c.chartNote}>
         <defs>
           <linearGradient id="welcome-chart-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0f766e" stopOpacity=".2" />
-            <stop offset="100%" stopColor="#0f766e" stopOpacity="0" />
+            <stop
+              offset="0%"
+              stopColor="var(--theme-primary)"
+              stopOpacity=".2"
+            />
+            <stop
+              offset="100%"
+              stopColor="var(--theme-primary)"
+              stopOpacity="0"
+            />
           </linearGradient>
         </defs>
         {[30, 70, 110, 150].map((y, i) => (
@@ -298,7 +306,7 @@ function GrowthPreview({ c, tall = false }) {
             delay: 0.3,
           }}
           fill="none"
-          stroke="#188878"
+          stroke="var(--theme-primary)"
           strokeWidth="3"
         />
         {[
@@ -313,7 +321,7 @@ function GrowthPreview({ c, tall = false }) {
             cx={x}
             cy={y}
             r="4.5"
-            fill="#188878"
+            fill="var(--theme-primary)"
             stroke="var(--welcome-paper)"
             strokeWidth="3"
           />

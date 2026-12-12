@@ -19,7 +19,6 @@ from fastapi import (
 )
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook, load_workbook
-from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from pydantic import BaseModel
@@ -80,6 +79,17 @@ from services.data_quality_service import (
     bmi_screening_issue,
     summarize_anthropometry_quality,
 )
+from services.growth_reference import normalize_sex
+from services.morphology_indices import (
+    MORPHOLOGY_EXPORT_KEYS,
+    export_values,
+    legacy_unavailable,
+    regional_summary,
+)
+from services.xlsx_layout import (
+    XLSX_CALCULATED_COLUMN_KEYS,
+    get_calculated_xlsx_headers,
+)
 from utils.admin_permissions import (
     filter_payload_by_permissions,
     get_effective_admin_permissions,
@@ -100,6 +110,8 @@ from utils.privacy import (
 )
 from utils.security import get_password_hash
 from utils.translit import lat2cyr
+from utils.uploads import read_excel_upload
+from utils.xlsx_security import force_workbook_strings
 
 # Router prefiksiz: main.py da /api/admin bilan ulangan bo'ladi
 router = APIRouter(tags=["Admin"])
@@ -143,15 +155,7 @@ def calc_bmi(weight_kg: Optional[float], height_cm: Optional[float]) -> Optional
 
 
 def normalize_analysis_gender(value: Optional[str]) -> str:
-    gender = (value or "").strip().lower()
-    if (
-        gender in {"ayol", "female", "f", "qiz", "girl"}
-        or "ayol" in gender
-        or "female" in gender
-        or "qiz" in gender
-    ):
-        return "ayol"
-    return "erkak"
+    return "ayol" if normalize_sex(value) == "female" else "erkak"
 
 
 def safe_iso_date(value: Optional[str], default: str) -> str:
@@ -323,6 +327,8 @@ def to_dict_analysis(
         "waist": getattr(row, "waist", None),
         "hip": getattr(row, "hip", None),
         "head": getattr(row, "head", None),
+        "morphology_indices": getattr(row, "morphology_indices", None) or legacy_unavailable(),
+        **export_values(getattr(row, "morphology_indices", None) or legacy_unavailable()),
         "bmi": bmi_val,
         "bmi_status": bmi_status_by_age(bmi_val, getattr(row, "age", None)),
         "z_score": getattr(row, "z_score", None),
@@ -552,7 +558,6 @@ def create_user(
         password = user_data.pop("password")
         if password:
             user_data["hashed_password"] = get_password_hash(password)
-            user_data["plain_password"] = password
 
     # Remove password_confirm before DB model creation
     if "password_confirm" in user_data:
@@ -644,7 +649,7 @@ def update_user(
         password = update_data.pop("password")
         if password:
             user.hashed_password = get_password_hash(password)
-            user.plain_password = password
+            user.plain_password = None
 
     for k, v in update_data.items():
         setattr(user, k, v)
@@ -1100,6 +1105,7 @@ def update_analysis(
         try:
             all_settings = clinical_service.get_all_settings(db)
             analysis = recalculate_analysis_fields(rec, db, lang="uz")
+            rec.morphology_indices = analysis["indices"]["morphology_indices"]
             advices = generate_advices(
                 analysis["bmi"],
                 analysis["weight_diff"],
@@ -1824,6 +1830,7 @@ def stats(
             )
 
     return {
+        "morphology_by_region": regional_summary(analysis_q.with_entities(PatientAnalysis.region, PatientAnalysis.morphology_indices).all()) if all(get_effective_admin_permissions(current_user).get(k, True) for k in ("bioimpedance", "shoulder_length", "arm_elbow_length", "thigh_length", "calf_length")) else [],
         "total_users": int(total_users),
         "total_analyses": int(total_analyses),
         "today_analyses": int(today_analyses),
@@ -1937,6 +1944,7 @@ def preview_analyses_xlsx(
             rng = analysis["ideal_weight_range"] or {}
             weight_range = f"{rng.get('min', '-')}-{rng.get('max', '-')}"
         indices = analysis.get("indices", {}) or {}
+        indices["morphology_indices"] = getattr(r, "morphology_indices", None) or legacy_unavailable()
 
         item = {
             "id": r.id,
@@ -1980,10 +1988,8 @@ def preview_analyses_xlsx(
             "foot_length": getattr(r, "foot_length", 0) or 0,
             "shoulder_ratio": analysis.get("shoulder_ratio", "-"),
             "thigh_ratio": analysis.get("thigh_ratio", "-"),
-            "hmai": indices.get("hmai", "-"),
-            "mii": indices.get("mii", "-"),
-            "adi": indices.get("adi", "-"),
-            "mcri": indices.get("mcri") if indices.get("mcri") is not None else "-",
+            "morphology_indices": indices.get("morphology_indices"),
+            **export_values(indices.get("morphology_indices")),
             "tbw": indices.get("tbw_percent", getattr(r, "total_body_water", None) or "-"),
             "fat_percent": indices.get("fm_percent", getattr(r, "fat_percent", None) or "-"),
             "fat_mass": indices.get("fm", getattr(r, "fat_mass", None) or "-"),
@@ -2083,30 +2089,13 @@ ADMIN_XLSX_REPORT_COLUMN_KEYS = [
     "calf_length",
     "calf_circumference",
     "foot_length",
-    "shoulder_ratio",
-    "thigh_ratio",
-    "bmi",
-    "bmi_category",
-    "somatotype",
-    "ideal_weight",
-    "weight_diff",
-    "weight_range",
-    "fat_percent",
-    "fat_mass",
-    "ffm",
-    "muscle_mass",
-    "visceral_fat",
-    "phase_angle",
-    "segmental_lean_mass",
-    "segmental_fat_mass",
-    "bmr",
-    "bone_mass",
-    "hmai",
-    "mii",
-    "adi",
-    "mcri",
-    "tbw_percent",
+    *XLSX_CALCULATED_COLUMN_KEYS,
 ]
+
+
+def build_admin_xlsx_index_values(record, body_composition_values, canonical_bia):
+    """Export the original versioned snapshot; estimates never enter morphology."""
+    return export_values(getattr(record, "morphology_indices", None) or legacy_unavailable())
 
 
 def build_admin_xlsx_body_composition_values(
@@ -2312,7 +2301,7 @@ def export_analyses_xlsx(
         "address", "created_by", "height", "weight", "bmi", "bmi_category",
         "somatotype", "ideal_weight", "weight_diff", "weight_range", "chest",
         "waist", "head", "shoulder_breadth", "shoulder_ratio",
-        "thigh_circumference", "thigh_ratio", "hmai", "mii", "adi",
+        "thigh_circumference", "thigh_ratio", "retired_1", "retired_2", "retired_3",
         "tbw", "fat_percent", "fat_mass", "muscle_mass", "bone_mass", "acm",
         "visceral_fat", "body_length",
     ]
@@ -2362,40 +2351,26 @@ def export_analyses_xlsx(
         "phase_angle", "segmental_lean_mass", "segmental_fat_mass", "bmr"
     ):
         permission_column_map[bia_key] = "bioimpedance"
-    anthropometry_permission_keys = (
-        "shoulder_length", "shoulder_breadth", "shoulder_circumference",
-        "arm_elbow_length", "hand_length", "thigh_length", "thigh_circumference",
-        "calf_length", "calf_circumference", "foot_length",
-    )
+
 
     def _xlsx_column_enabled(key: str) -> bool:
-        if key in {"hmai", "mii", "adi", "mcri"}:
-            return any(export_permissions.get(k, True) for k in anthropometry_permission_keys)
+        if key in MORPHOLOGY_EXPORT_KEYS:
+            return export_permissions.get("bioimpedance", True) and all(
+                export_permissions.get(k, True)
+                for k in ("shoulder_length", "arm_elbow_length", "thigh_length", "calf_length")
+            )
         permission_key = permission_column_map.get(key)
         return export_permissions.get(permission_key, True) if permission_key else True
+
+    calculated_headers = get_calculated_xlsx_headers(lang)
 
     def _xlsx_header_for(key: str) -> str:
         if key == "age":
             return {"uz": "Ёш (ой)", "ru": "Возраст (мес.)", "en": "Age (months)"}.get(lang, "Age (months)")
-        bia_headers = {
-            "tbw_percent": "TBW (%)",
-            "fat_percent": "PBF / Ёғ (%)",
-            "fat_mass": "Fat mass / Ёғ (кг)",
-            "ffm": "FFM / Ёғсиз масса (кг)",
-            "muscle_mass": "SMM / Скелет мушак массаси (кг)",
-            "visceral_fat": "Visceral Fat / Висцерал ёғ",
-            "phase_angle": "Phase Angle / Фаза бурчаги (°)",
-            "segmental_lean_mass": "Segmental Lean Mass / Сегментал ёғсиз масса",
-            "segmental_fat_mass": "Segmental Fat Mass / Сегментал ёғ массаси",
-            "bmr": "BMR (ккал/кун)",
-            "bone_mass": "Mineral/Bone mass / Суяк массаси (кг)",
-        }
-        if key in bia_headers:
-            return bia_headers[key]
+        if key in calculated_headers:
+            return calculated_headers[key]
         if key == "age_group":
             return get_admin_age_group_export_header(lang)
-        if key == "mcri":
-            return "MCRI"
         if key in header_by_key:
             return header_by_key[key]
         research_key = research_header_keys.get(key)
@@ -2425,15 +2400,6 @@ def export_analyses_xlsx(
 
     for col_num, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col_num, value=header)
-        if enabled_column_keys[col_num - 1] == "tbw_percent":
-            cell.comment = Comment(
-                "Valid BIA TBW (%) is preferred. Otherwise TBW is estimated "
-                "using the sex-, height- and weight-based Mellits-Cheek equations. "
-                "TBW (%) = TBW (litres) / weight (kg) * 100. "
-                "No validated Uzbekistan region/district correction is applied. "
-                "Reference: https://discovery.ucl.ac.uk/id/eprint/15090/1/15090.pdf",
-                "MorphoCheck",
-            )
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center", vertical="center")
@@ -2460,6 +2426,7 @@ def export_analyses_xlsx(
             rng = analysis["ideal_weight_range"]
             vazn_range = f"{rng.get('min', '-')}-{rng.get('max', '-')}"
         indices = analysis.get("indices", {}) or {}
+        indices["morphology_indices"] = getattr(r, "morphology_indices", None) or legacy_unavailable()
         # Recalculate from immutable raw input for every export.  Stored canonical
         # results may predate newly added derived metrics (notably BMR), so reading
         # only body_composition_result leaves historical rows blank forever.
@@ -2488,6 +2455,9 @@ def export_analyses_xlsx(
         body_composition_values = build_admin_xlsx_body_composition_values(
             canonical_bia,
             indices,
+        )
+        export_indices = build_admin_xlsx_index_values(
+            r, body_composition_values, canonical_bia
         )
 
         age_months_total = (r.age or 0) * 12 + (getattr(r, "age_months", 0) or 0)
@@ -2637,10 +2607,10 @@ def export_analyses_xlsx(
             "foot_length": getattr(r, "foot_length", 0) or 0,
             "shoulder_ratio": analysis.get("shoulder_ratio", "-"),
             "thigh_ratio": analysis.get("thigh_ratio", "-"),
-            "hmai": indices.get("hmai", "-"),
-            "mii": indices.get("mii", "-"),
-            "adi": indices.get("adi", "-"),
-            "mcri": indices.get("mcri") if indices.get("mcri") is not None else "-",
+            **{
+                key: export_indices[key] if export_indices[key] is not None else "-"
+                for key in export_indices
+            },
             **body_composition_values,
             "phase_angle": phase_export_value,
             "segmental_lean_mass": _segment_text(lean_segments),
@@ -2656,6 +2626,8 @@ def export_analyses_xlsx(
 
         for col_num, val in enumerate(vals, 1):
             cell = ws.cell(row=row_idx, column=col_num, value=val)
+            if enabled_column_keys[col_num - 1] in {"suyomi", "smmi"}:
+                cell.number_format = "0.000"
             cell.alignment = Alignment(horizontal="left", vertical="center")
             cell.border = border
             # Alt rows styling (zebra)
@@ -2683,6 +2655,7 @@ def export_analyses_xlsx(
     add_admin_data_quality_sheet(wb, rows_db)
 
     output = BytesIO()
+    force_workbook_strings(wb)
     wb.save(output)
     output.seek(0)
 
@@ -2797,7 +2770,7 @@ def export_deleted_docx(
 
     # Header row styling
     hdr_cells = table.rows[0].cells
-    for i, (h, w) in enumerate(zip(headers, col_widths_cm)):
+    for i, (h, w) in enumerate(zip(headers, col_widths_cm, strict=False)):
         cell = hdr_cells[i]
         cell.width = Cm(w)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
@@ -2920,6 +2893,7 @@ ANTHROPOMETRY_IMPORT_FIELDS = {
     "foot_length",
 }
 BIOIMPEDANCE_IMPORT_FIELDS = {
+    "body_composition_raw",
     "ffm_measured_kg",
     "body_length",
     "total_body_water",
@@ -2993,6 +2967,9 @@ LEGACY_IMPORT_TEMPLATE_COLUMNS = [
     ("acm", "Фаол ҳужайра массаси", None),
     ("visceral_fat", "Висцерал ёғ", None),
 ]
+IMPORT_TEMPLATE_COLUMNS.append(
+    ("body_composition_raw", "Биоимпеданс қурилмаси маълумотлари (матн)", None)
+)
 IMPORT_COLUMN_DEFINITIONS = (
     IMPORT_TEMPLATE_COLUMNS + LEGACY_IMPORT_TEMPLATE_COLUMNS
 )
@@ -3005,6 +2982,8 @@ IMPORT_HEADER_FIELD_MAP = {
 }
 IMPORT_HEADER_FIELD_MAP.update(
     {
+        # Accept templates downloaded before the corrupted header was fixed.
+        "??????? ????????? ?? ??????? (????)": "body_composition_raw",
         "first_name (ism) *": "first_name",
         "last_name (familiya) *": "last_name",
         "манзил": "address",
@@ -3347,6 +3326,7 @@ def export_template(
     wb = build_admin_import_template_workbook(permissions, privacy_enabled)
 
     output = BytesIO()
+    force_workbook_strings(wb)
     wb.save(output)
     output.seek(0)
     return StreamingResponse(
@@ -3359,6 +3339,19 @@ def export_template(
     )
 
 
+
+def parse_admin_import_bia(data, permissions, privacy_enabled, row_errors):
+    from services.bia_import import parse_bia_import
+
+    if not import_field_enabled("body_composition_raw", permissions, privacy_enabled):
+        return None
+    try:
+        return parse_bia_import(data.get("body_composition_raw"))
+    except ValueError as exc:
+        row_errors.append(("body_composition_raw", str(exc), "invalid JSON"))
+        return None
+
+
 @router.post("/import-xlsx")
 async def import_analyses_xlsx(
     file: UploadFile = File(...),
@@ -3366,15 +3359,11 @@ async def import_analyses_xlsx(
     current_user: User = Depends(get_current_admin),
 ):
     """Excel orqali ommaviy ma'lumot yuklash."""
-    if not file.filename.endswith((".xlsx", ".xls")):
-        raise HTTPException(400, "Faqat Excel fayllari (.xlsx, .xls) qabul qilinadi.")
-
-    contents = await file.read()
-    if len(contents) > 10 * 1024 * 1024:
-        raise HTTPException(413, "Fayl hajmi 10 MB dan oshmasligi kerak.")
-    if not contents:
-        raise HTTPException(400, "Bo'sh fayl yuklanmaydi.")
-    wb = load_workbook(BytesIO(contents), data_only=True)
+    contents = await read_excel_upload(file)
+    try:
+        wb = load_workbook(BytesIO(contents), data_only=True)
+    except Exception as exc:
+        raise HTTPException(400, "Excel fayl o'qilmadi") from exc
     import_permissions = get_effective_admin_permissions(current_user)
     privacy_enabled = get_child_privacy_enabled(db, current_user)
 
@@ -3517,6 +3506,7 @@ async def import_analyses_xlsx(
                 data["region"] = inferred_region
 
             row_errors = []
+            parsed_bia = parse_admin_import_bia(data, import_permissions, privacy_enabled, row_errors)
             if age_conversion_error:
                 row_errors.append(("age_total_months", age_conversion_error, data.get("age_total_months")))
             required_fields = {
@@ -3792,6 +3782,8 @@ async def import_analyses_xlsx(
             rec.doctor_note = str(data.get("doctor_note") or "").strip() or None
 
             # Bio fields
+            if parsed_bia is not None:
+                rec.body_composition_raw = parsed_bia
             apply_import_measured_ffm(rec, data)
             bio_fields = [
                 field
@@ -3824,6 +3816,7 @@ async def import_analyses_xlsx(
 
             all_settings = clinical_service.get_all_settings(db)
             analysis = recalculate_analysis_fields(rec, db, lang="uz")
+            rec.morphology_indices = analysis["indices"]["morphology_indices"]
             advices = generate_advices(
                 analysis["bmi"],
                 analysis["weight_diff"],

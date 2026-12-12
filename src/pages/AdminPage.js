@@ -1,3 +1,4 @@
+import { morphologyText } from '../utils/morphologyIndices';
 import { formatAgeMonths } from '../utils/ageMonths';
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { AdminApi } from '../services/AdminApi';
@@ -391,10 +392,8 @@ const XLSX_PREVIEW_COLUMNS = [
   { key: 'visceralFat', label: "Visceral Yo'g'" },
   { key: 'bodyLength', label: 'Tana uzunligi (sm)' },
   { key: 'parentsPhone', label: 'Ota-ona telefon raqami' },
-  { key: 'hmai', label: 'HMAI' },
-  { key: 'mii', label: 'MII' },
-  { key: 'adi', label: 'ADI' },
-  { key: 'mcri', label: 'MCRI' },
+  { key: 'suyomi', label: 'SUYOMI' },
+  { key: 'smmi', label: 'SMMI' },
 ];
 
 const XLSX_PERMISSION_COLUMN_MAP = {
@@ -434,7 +433,7 @@ const XLSX_ANTHROPOMETRY_PERMISSION_KEYS = [
 ];
 
 const isXlsxPreviewColumnEnabled = (columnKey, permissions) => {
-  if (['hmai', 'mii', 'adi', 'mcri'].includes(columnKey)) {
+  if (['suyomi', 'smmi'].includes(columnKey)) {
     return XLSX_ANTHROPOMETRY_PERMISSION_KEYS.some((key) =>
       canUsePermission(permissions, key)
     );
@@ -550,9 +549,8 @@ const ADMIN_XLSX_COLUMN_LABELS = {
     shoulderRatio: 'Yelka prop.',
     thighCircumference: 'Son ayl.',
     thighRatio: 'Son prop.',
-    hmai: 'HMAI',
-    mii: 'MII',
-    adi: 'ADI',
+    suyomi: 'SUYOMI',
+    smmi: 'SMMI',
     tbwPercent: 'TBW (%)',
     fatPercent: "Yog' (%)",
     fatMass: "Yog' (kg)",
@@ -588,9 +586,8 @@ const ADMIN_XLSX_COLUMN_LABELS = {
     shoulderRatio: 'Проп. плеч',
     thighCircumference: 'Окр. бедра',
     thighRatio: 'Проп. бедра',
-    hmai: 'HMAI',
-    mii: 'MII',
-    adi: 'ADI',
+    suyomi: 'SUYOMI',
+    smmi: 'SMMI',
     tbwPercent: 'TBW (%)',
     fatPercent: 'Жир (%)',
     fatMass: 'Жир (кг)',
@@ -626,9 +623,8 @@ const ADMIN_XLSX_COLUMN_LABELS = {
     shoulderRatio: 'Shoulder prop.',
     thighCircumference: 'Thigh circ.',
     thighRatio: 'Thigh prop.',
-    hmai: 'HMAI',
-    mii: 'MII',
-    adi: 'ADI',
+    suyomi: 'SUYOMI',
+    smmi: 'SMMI',
     tbwPercent: 'TBW (%)',
     fatPercent: 'Fat (%)',
     fatMass: 'Fat (kg)',
@@ -666,9 +662,8 @@ ADMIN_XLSX_COLUMN_LABELS.kz = {
   shoulderRatio: 'Иық проп.',
   thighCircumference: 'Сан айн.',
   thighRatio: 'Сан проп.',
-  hmai: 'HMAI',
-  mii: 'MII',
-  adi: 'ADI',
+  suyomi: 'SUYOMI',
+  smmi: 'SMMI',
   tbwPercent: 'TBW (%)',
   fatPercent: 'Май (%)',
   fatMass: 'Май (кг)',
@@ -704,9 +699,8 @@ ADMIN_XLSX_COLUMN_LABELS.ky = {
   shoulderRatio: 'Ийин проп.',
   thighCircumference: 'Сан айл.',
   thighRatio: 'Сан проп.',
-  hmai: 'HMAI',
-  mii: 'MII',
-  adi: 'ADI',
+  suyomi: 'SUYOMI',
+  smmi: 'SMMI',
   tbwPercent: 'TBW (%)',
   fatPercent: 'Май (%)',
   fatMass: 'Май (кг)',
@@ -742,9 +736,8 @@ ADMIN_XLSX_COLUMN_LABELS.tg = {
   shoulderRatio: 'Проп. китф',
   thighCircumference: 'Даври рон',
   thighRatio: 'Проп. рон',
-  hmai: 'HMAI',
-  mii: 'MII',
-  adi: 'ADI',
+  suyomi: 'SUYOMI',
+  smmi: 'SMMI',
   tbwPercent: 'TBW (%)',
   fatPercent: 'Равған (%)',
   fatMass: 'Равған (кг)',
@@ -780,9 +773,8 @@ ADMIN_XLSX_COLUMN_LABELS.tm = {
   shoulderRatio: 'Egin prop.',
   thighCircumference: 'But aýl.',
   thighRatio: 'But prop.',
-  hmai: 'HMAI',
-  mii: 'MII',
-  adi: 'ADI',
+  suyomi: 'SUYOMI',
+  smmi: 'SMMI',
   tbwPercent: 'TBW (%)',
   fatPercent: 'Ýag (%)',
   fatMass: 'Ýag (kg)',
@@ -818,9 +810,8 @@ ADMIN_XLSX_COLUMN_LABELS.tr = {
   shoulderRatio: 'Omuz prop.',
   thighCircumference: 'Uyluk çev.',
   thighRatio: 'Uyluk prop.',
-  hmai: 'HMAI',
-  mii: 'MII',
-  adi: 'ADI',
+  suyomi: 'SUYOMI',
+  smmi: 'SMMI',
   tbwPercent: 'TBW (%)',
   fatPercent: 'Yağ (%)',
   fatMass: 'Yağ (kg)',
@@ -941,8 +932,9 @@ Object.assign(ADMIN_XLSX_COLUMN_LABELS.tr, {
   calfCircumference: 'Baldır çevresi (cm)',
   footLength: 'Ayak uzunluğu (cm)',
 });
-Object.values(ADMIN_XLSX_COLUMN_LABELS).forEach((labels) => {
-  labels.mcri = 'MCRI';
+Object.entries(ADMIN_XLSX_COLUMN_LABELS).forEach(([lang, labels]) => {
+  labels.suyomi = morphologyText(lang).suyomi;
+  labels.smmi = morphologyText(lang).smmi;
 });
 const getXlsxText = (lang) => XLSX_MODAL_TEXT[lang] || XLSX_MODAL_TEXT.uz;
 const XLSX_PERMISSION_LABEL_BY_COLUMN = {
@@ -1639,10 +1631,8 @@ export default function AdminPage() {
         footLength: value('foot_length', 'footLength'),
         shoulderRatio: value('shoulder_ratio', 'shoulderRatio'),
         thighRatio: value('thigh_ratio', 'thighRatio'),
-        hmai: value('hmai'),
-        mii: value('mii'),
-        adi: value('adi'),
-        mcri: value('mcri'),
+        suyomi: value('suyomi'),
+        smmi: value('smmi'),
         tbwPercent: value(
           'tbw_percent',
           'tbw',
@@ -3446,7 +3436,11 @@ export default function AdminPage() {
                               textOverflow: 'ellipsis',
                             }}
                           >
-                            {row[column.key]}
+                            {['suyomi', 'smmi'].includes(column.key) &&
+                            Number.isFinite(Number(row[column.key])) &&
+                            row[column.key] !== ''
+                              ? Number(row[column.key]).toFixed(3)
+                              : row[column.key]}
                           </TableCell>
                         ))}
                       </TableRow>

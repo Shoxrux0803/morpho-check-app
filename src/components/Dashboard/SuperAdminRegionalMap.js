@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -50,6 +51,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { getLocalizedLocationLabel } from '../../utils/locationI18n';
 
 const BOUNDARY_BASE = '/maps/admin-boundaries';
+maplibregl.setWorkerUrl(mapWorkerUrl);
 const EMPTY_COLLECTION = { type: 'FeatureCollection', features: [] };
 const PIN_SOURCE = 'regional-pins-source';
 const MAP_LABEL_SOURCE = 'regional-map-labels-source';

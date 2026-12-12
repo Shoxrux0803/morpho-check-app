@@ -14,7 +14,8 @@ import { registerRoute } from 'workbox-routing';
 import { StaleWhileRevalidate } from 'workbox-strategies';
 
 // Any other custom service worker logic can go here.
-import { get, set } from 'idb-keyval';
+import { get } from 'idb-keyval';
+import { syncMeasurementQueue } from './services/offlineQueue';
 
 clientsClaim();
 
@@ -28,6 +29,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 // are fulfilled with your index.html shell. Learn more at
 // https://developers.google.com/web/fundamentals/architecture/app-shell
 const fileExtensionRegexp = new RegExp('/[^/?]+\\.[^/]+$');
+const apiPrefix = process.env.REACT_APP_API_PREFIX || '/api';
 registerRoute(
   // Return false to exempt requests from being fulfilled by index.html.
   ({ request, url }) => {
@@ -38,6 +40,13 @@ registerRoute(
 
     // If this is a URL that starts with /_ (e.g. /__), skip.
     if (url.pathname.startsWith('/_')) {
+      return false;
+    }
+    if (
+      url.pathname === apiPrefix ||
+      url.pathname.startsWith(`${apiPrefix}/`) ||
+      url.pathname.startsWith('/uploads/')
+    ) {
       return false;
     }
 
@@ -57,10 +66,13 @@ registerRoute(
 registerRoute(
   // Add in any other file extensions or routing criteria as needed.
   ({ url }) =>
-    url.origin === self.location.origin && url.pathname.endsWith('.png'),
+    url.origin === self.location.origin &&
+    url.pathname.endsWith('.png') &&
+    (url.pathname.startsWith('/static/') ||
+      ['/logo192.png', '/logo512.png'].includes(url.pathname)),
   // Customize this strategy as needed, e.g., by changing to CacheFirst.
   new StaleWhileRevalidate({
-    cacheName: 'images',
+    cacheName: 'public-images-v2',
     plugins: [
       // Ensure that once this runtime cache reaches a maximum size the
       // least-recently used images are removed.
@@ -68,6 +80,12 @@ registerRoute(
     ],
   })
 );
+
+// Earlier versions cached every same-origin PNG, including authenticated chat
+// files. Remove that cache when this worker activates.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('images'));
+});
 
 // This allows the web app to trigger skipWaiting via
 // registration.waiting.postMessage({type: 'SKIP_WAITING'})
@@ -86,59 +104,7 @@ self.addEventListener('sync', (event) => {
 async function syncPendingRecords() {
   const queueKey = await get('active_measurement_queue_key');
   if (!queueKey) return;
-  const queue = await get(queueKey);
-  const token = await get('auth_token');
-
-  if (!queue || queue.length === 0 || !token) return;
-
-  const updatedQueue = [...queue];
-  let changed = false;
-
-  for (let i = 0; i < updatedQueue.length; i++) {
-    const item = updatedQueue[i];
-    if (item.status === 'syncing') continue; // Avoid double sync if tab is also syncing
-
-    try {
-      const API_BASE = process.env.REACT_APP_API_URL || '';
-      const API_PREFIX = process.env.REACT_APP_API_PREFIX || '/api';
-      const response = await fetch(
-        `${API_BASE}${API_PREFIX}/analyze/full?lang=${item.lang || 'uz'}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'Idempotency-Key': String(item.id),
-          },
-          body: JSON.stringify(item.payload),
-        }
-      );
-
-      if (response.ok) {
-        updatedQueue.splice(i, 1);
-        i--;
-        changed = true;
-      } else {
-        // Log error but keep in queue
-        const errorData = await response
-          .json()
-          .catch(() => ({ detail: 'Unknown error' }));
-        item.status = 'failed';
-        item.lastError =
-          errorData.detail || errorData.message || 'Server error';
-        item.attempts = (item.attempts || 0) + 1;
-        changed = true;
-      }
-    } catch (err) {
-      console.error('Background sync failed for item:', item.id, err);
-      // Network error, will retry later by browser
-    }
-  }
-
-  if (changed) {
-    await set(queueKey, updatedQueue);
-    // Notify clients if any are open
-    const clients = await self.clients.matchAll();
-    clients.forEach((client) => client.postMessage({ type: 'SYNC_UPDATED' }));
-  }
+  await syncMeasurementQueue(queueKey);
+  const clients = await self.clients.matchAll();
+  clients.forEach((client) => client.postMessage({ type: 'SYNC_UPDATED' }));
 }

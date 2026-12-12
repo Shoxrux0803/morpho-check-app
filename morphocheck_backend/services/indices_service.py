@@ -1,94 +1,11 @@
 import math
 from typing import Any, Dict
 
-from services.index_model_v6 import MODEL_VERSION, calculate_v6
+from services.growth_reference import normalize_sex, who_z
 from services.ky_localization import report_text
+from services.morphology_indices import MODEL_VERSION, morphology_from_measurements
 
 _T = {
-    # HMAI tavsiflari
-    "hmai_optimal": {
-        "uz": "muhitga nisbatan optimal morfologik moslashuv",
-        "ru": "оптимальная морфологическая адаптация к среде",
-        "en": "optimal morphological adaptation to the environment",
-        "tg": "мутобиқшавии оптималии морфологӣ нисбат ба муҳит",
-        "kz": "қоршаған ортаға оңтайлы морфологиялық бейімделу",
-        "tm": "dasky gurshawa garanda optimal morfologik uygunlasma",
-        "tr": "cevreye gore optimal morfolojik uyum",
-    },
-    "hmai_accel": {
-        "uz": "akseleratsiya / yuqori morfologik rivojlanish",
-        "ru": "акселерация / высокое морфологическое развитие",
-        "en": "acceleration / high morphological development",
-        "tg": "акселератсия / рушди баланди морфологӣ",
-        "kz": "акселерация / жоғары морфологиялық дамуы",
-        "tm": "akselerasiya / yokary morfologik osus",
-        "tr": "akselerasyon / yuksek morfolojik gelisim",
-    },
-    "hmai_stress": {
-        "uz": "moslashuv stresi yoki rivojlanishning sekinlashishi",
-        "ru": "адаптационный стресс или замедление развития",
-        "en": "adaptation stress or developmental delay",
-        "tg": "стресси мутобиқшавӣ ё сустшавии рушд",
-        "kz": "бейімделу стрессі немесе дамуының баяулауы",
-        "tm": "uygunlasma stresi ya-da osusin hayallamagy",
-        "tr": "uyum stresi veya gelisimin yavaslamasi",
-    },
-    # MII tavsiflari
-    "mii_high": {
-        "uz": "somatik komponentlarning yuqori integratsiyasi",
-        "ru": "высокая интеграция соматических компонентов",
-        "en": "high integration of somatic components",
-        "tg": "интегратсияи баланди ҷузъҳои соматикӣ",
-        "kz": "соматикалық компоненттердің жоғары интеграциясы",
-        "tm": "somatik komponentlerin yokary integrasiyasy",
-        "tr": "somatik bilesenlerin yuksek entegrasyonu",
-    },
-    "mii_normal": {
-        "uz": "normal o'rtacha morfologik muvozanat",
-        "ru": "нормальный средний морфологический баланс",
-        "en": "normal average morphological balance",
-        "tg": "мувозинати миёнаи морфологии меъёрӣ",
-        "kz": "қалыпты орташа морфологиялық тепе-теңдік",
-        "tm": "kadaly orta morfologik denagramlylyk",
-        "tr": "normal ortalama morfolojik denge",
-    },
-    "mii_low": {
-        "uz": "past morfologik nomutanosiblik",
-        "ru": "низкая морфологическая диспропорция",
-        "en": "low morphological imbalance",
-        "tg": "номувофиқати пасти морфологӣ",
-        "kz": "төмен морфологиялық диспропорция",
-        "tm": "pes morfologik nomutanosiplik",
-        "tr": "dusuk morfolojik uyumsuzluk",
-    },
-    # ADI tavsiflari
-    "adi_harmony": {
-        "uz": "uyg'un rivojlanish",
-        "ru": "гармоничное развитие",
-        "en": "harmonious development",
-        "tg": "рушди ҳамоҳанг",
-        "kz": "үйлесімді даму",
-        "tm": "uygun osus",
-        "tr": "uyumlu gelisim",
-    },
-    "adi_mid": {
-        "uz": "o'rtacha nomutanosiblik",
-        "ru": "умеренная диспропорция",
-        "en": "moderate disharmony",
-        "tg": "номувофиқати миёна",
-        "kz": "орташа диспропорция",
-        "tm": "orta nomutanosiplik",
-        "tr": "orta uyumsuzluk",
-    },
-    "adi_high": {
-        "uz": "yuqori darajadagi nomutanosiblik",
-        "ru": "высокая степень диспропорции",
-        "en": "high degree of disharmony",
-        "tg": "номувофиқати дараҷаи баланд",
-        "kz": "жоғары дәрежелі диспропорция",
-        "tm": "yokary derejeli nomutanosiplik",
-        "tr": "yuksek duzeyde uyumsuzluk",
-    },
     # Tip va holat tavsiflari
     "astenik": {
         "uz": "astenik",
@@ -170,94 +87,6 @@ _T = {
         "kz": "{sub_pos} дене ұзындығы жасқа сәйкес және норма шеңберінде.",
         "tm": "{sub_pos} beden uzynlygy yasa gabat gelyar we kada yakyn.",
         "tr": "{sub_pos} vucut uzunlugu yasa uygun and norm civarinda.",
-    },
-    "adv_hmai_very_high": {
-        "uz": "{sub_loc} o'sish va rivojlanish jarayoni juda jadal (akseleratsiya) kechmoqda. Bu davrda suyak va mushak tizimini qo'llab-quvvatlash uchun oqsil, kalsiy va D vitamini juda muhim.",
-        "ru": "Процесс роста и развития {sub_loc_lc} протекает очень интенсивно (акселерация). В этот период крайне важны белок, кальций и витамин D для поддержки костной и мышечной систем.",
-        "en": "Growth and development is very intensive (acceleration). Protein, calcium and vitamin D are crucial during this period to support the skeletal and muscular systems.",
-        "kz": "{sub_loc} өсу мен даму процесі өте қарқынды (акселерация) жүруде. Бұл кезеңде сүйек пен бұлшық ет жүйесін қолдау үшін ақуыз, кальций және D дәрумені өте маңызды.",
-        "tm": "{sub_loc} osus we osup yetisik dury juda calt (akselerasiya) gecyar. Bu dowurde sunki we muskul ulgamyny goldamak ucin belok, kalsiy we D vitamini oran wajypdyr.",
-        "tr": "{sub_loc} buyume ve gelisme sureci cok hizli (akselerasyon) ilerliyor. This donemde iskelet ve kas sistemini desteklemek icin protein, kalsiyum ve D vitamini cok onemlidir.",
-    },
-    "adv_hmai_high": {
-        "uz": "{sub_loc} o'sish sur'atlari yuqori. Ratsionda vitamin va minerallar miqdorini oshirish va jismoniy faollikni muvofiqlashtirish tavsiya etiladi.",
-        "ru": "Темпы роста {sub_loc_lc} высокие. Рекомендуется увеличить количество витаминов и минералов в рационе и скоординировать физическую активность.",
-        "en": "Growth rates are high. It is recommended to increase vitamins and minerals in the diet and coordinate physical activity.",
-        "kz": "{sub_loc} өсу қарқыны жоғары. Рационда дәрумендер мен минералдар мөлшерін арттыру және дене белсенділігін үйлестіру ұсынылады.",
-        "tm": "{sub_loc} osus depginleri yokary. Iymitlenmede vitamin we minerallaryn mukdaryny artdyrmak we fiziki isjenligi ugrukdyrmak maslahat berilyar.",
-        "tr": "{sub_loc} buyume hizi yuksek. Beslenmede vitamin ve mineral miktarinin artirilmasi and fiziksel aktivitenin koordine edilmesi onerilir.",
-    },
-    "adv_hmai_very_low": {
-        "uz": "Organizmda moslashuv stresi yoki rivojlanishning biroz orqada qolishi belgilari bor. Kun tartibi, toza havoda sayr va hissiy xotirjamlikka alohida e'tibor bering.",
-        "ru": "Наблюдаются признаки адаптационного стресса или незначительного отставания в развитии. Особое внимание уделите режиму дня, прогулкам на свежем воздухе и эмоциональному спокойствию.",
-        "en": "Signs of adaptation stress or slight developmental delay are present. Pay special attention to daily routine, outdoor walks and emotional well-being.",
-        "kz": "Бейімделу стрессінің немесе дамудың сәл кешігуінің белгілері бар. Күн тәртібіне, таза ауада серуендеуге және эмоционалдық тыныштыққа ерекше назар аударыңыз.",
-        "tm": "Organizmde uygunlasma stresi ya-da osusin salnysmaly hayallamagynyn alamatlary bar. Kun tertibine, arassa howada gezim etme we emosional asuda-parahatlyga arajyk goldaw berin.",
-        "tr": "Vucutta uyum stresi veya gelisimin biraz geride kalmasi belirtileri var. Gunluk rutine, temiz havada yuruyuslere ve duygusal huzura ozel onem verin.",
-    },
-    "adv_hmai_low": {
-        "uz": "Moslashuv jarayoni biroz sekinlashgan. Immunitetni mustahkamlash, chiniqtirish muolajalari va to'g'ri dam olishni tashkil qiling.",
-        "ru": "Процесс адаптации несколько замедлен. Уделите внимание укреплению иммунитета, закаливанию и правильному отдыху.",
-        "en": "The adaptation process is slightly slowed. Focus on strengthening immunity, hardening procedures and proper rest.",
-        "kz": "Бейімделу процесі сәл баяулады. Иммунитетті нығайтуға, шынықтыру рәсімдеріне және дұрыс демалысқа назар аударыңыз.",
-        "tm": "Uygunlasma dury biraz hayallan. Immuniteti berkitmek, berkitme cäreleri we dogry dync almagy guramak maslahat berilyar.",
-        "tr": "Uyum sureci biraz yavaslamis. Bagisikligi guclendirmeye, vucudu zinde tutmaya ve dogru dinlenmeye odaklanin.",
-    },
-    "adv_hmai_ok": {
-        "uz": "{sub_pos} tashqi muhitga moslashuv me'yorda. Hozirgi sog'lom turmush tarzini {v_keep}.",
-        "ru": "Адаптация к внешней среде в норме. Продолжайте вести здоровый образ жизни.",
-        "en": "Adaptation to the environment is normal. Continue maintaining a healthy lifestyle.",
-        "kz": "{sub_pos} сыртқы ортаға бейімделуі қалыпты. Қазіргі салауатты өмір салтын жалғастырыңыз.",
-        "tm": "{sub_pos} dasky gurshawa uygunlasmagy kadaly. Hazirki sagdyn durmus yorelgesini {v_keep}.",
-        "tr": "{sub_pos} cevreye uyumu normal. Mevcut saglikli yasam tarzini {v_keep}.",
-    },
-    "adv_mii_very_low": {
-        "uz": "Tana komponentlari o'rtasida yaqqol nomutanosiblik kuzatilyapti. Maxsus jismoniy mashqlar majmuasi va mutaxassis maslahati zarur.",
-        "ru": "Выявлена выраженная диспропорция между компонентами тела. Необходим специальный комплекс физических упражнений и консультация специалиста.",
-        "en": "A pronounced imbalance between body components has been identified. A special set of physical exercises and specialist consultation are necessary.",
-        "kz": "Дене компоненттері арасында айқын диспропорция байқалуда. Арнайы жаттығулар кешені мен маман кеңесі қажет.",
-        "tm": "Bena komponentlerinin arasynda aydyn nomutanosiplik gozyetim gelyar. Yörite fiziki maşklar we maslahat zerur.",
-        "tr": "Vucut bilesenleri arasinda belirgin bir uyumsuzluk gozleniyor. Ozel egzersiz programi ve uzman danismanligi gereklidir.",
-    },
-    "adv_mii_low": {
-        "uz": "Morfologik muvozanat biroz buzilgan. Jismoniy faollikni oshirish (suzish, gimnastika) va oqsilli taomlar iste'molini ko'paytirish tavsiya etiladi.",
-        "ru": "Морфологический баланс немного нарушен. Рекомендуется увеличить физическую активность (плавание, гимнастика) и увеличить потребление белковой пищи.",
-        "en": "Morphological balance is slightly disturbed. It is recommended to increase physical activity (swimming, gymnastics) and protein food consumption.",
-        "kz": "Морфологиялық тепе-теңдік сәл бұзылған. Дене белсенділігін арттыру (жүзу, гимнастика) және ақуызды тамақ тұтынуды көбейту ұсынылады.",
-        "tm": "Morfologik denagramlylyk biraz bozulan. Fiziki isjenligi artdyrmak (yuzmek, gimnastika) we beloga bay iymitleri artdyrmak maslahat berilyar.",
-        "tr": "Morfolojik denge biraz bozulmus. Fiziksel aktiviteyi artirmak (yuzme, jimnastik) and proteinli gidalari artirmak onerilir.",
-    },
-    "adv_mii_high": {
-        "uz": "Tuzilish komponentlari juda yaxshi integratsiyalashgan, jismoniy rivojlanish darajasi yuqori.",
-        "ru": "Компоненты телосложения очень хорошо интегрированы, уровень физического развития высокий.",
-        "en": "Body composition components are very well integrated, the level of physical development is high.",
-        "kz": "Дене тұрқының компоненттері өте жақсы интеграцияланған, дене дамуының деңгейі жоғары.",
-        "tm": "Gurlus komponentleri gowy integrasirlenen, fiziki osus derejesi yokary.",
-        "tr": "Yapisal bilesenler cok iyi entegre edilmis, fiziksel gelisim duzeyi yuksek.",
-    },
-    "adv_adi_very_high": {
-        "uz": "Rivojlanishda yuqori darajadagi nomutanosiblik aniqlandi. Endokrinolog ko'rigi tavsiya etiladi.",
-        "ru": "Выявлена высокая степень диспропорции в развитии. Рекомендуется консультация эндокринолога.",
-        "en": "A high degree of developmental disharmony was identified. Endocrinologist consultation is recommended.",
-        "kz": "Дамуда жоғары дәрежелі диспропорция анықталды. Эндокринолог кеңесі ұсынылады.",
-        "tm": "Osusde yokary derejeli nomutanosiplik anyklanyldy. Endokrinolog barlagy maslahat berilyar.",
-        "tr": "Gelisimde yuksek duzeyde uyumsuzluk belirlendi. Endokrinolog muayenesi onerilir.",
-    },
-    "adv_adi_high": {
-        "uz": "Rivojlanishda o'rtacha nomutanosiblik kuzatilmoqda. Bo'y va vazn o'zgarishini muntazam kuzatib boring va ovqatlanishni tartibga soling.",
-        "ru": "Наблюдается умеренная диспропорция в развитии. Регулярно контролируйте изменения роста и веса, нормализуйте питание.",
-        "en": "Moderate developmental disharmony is observed. Regularly monitor height and weight changes and normalize nutrition.",
-        "kz": "Дамуда орташа диспропорция байқалуда. Бой мен салмақ өзгерістерін үнемі бақылаңыз және тамақтануды реттеңіз.",
-        "tm": "Osusde orta nomutanosiplik gozlenilyar. Boy we agram uytgemesini yzygiderli yzarlaň we iymitlenis rejimini duzen.",
-        "tr": "Gelisimde orta duzeyde uyumsuzluk gozleniyor. Boy ve kilo degisimini duzenli olarak takip edin and beslenmeyi duzenleyin.",
-    },
-    "adv_adi_ok": {
-        "uz": "{sub_term_cap} rivojlanishi uyg'un (mutanosib) holatda.",
-        "ru": "Развитие гармоничное (пропорциональное).",
-        "en": "Development is harmonious (proportional).",
-        "kz": "Даму үйлесімді (пропорционал) жағдайда.",
-        "tm": "{sub_term_cap} osusi uygun (denagramly) yagdayda.",
-        "tr": "{sub_term_cap} gelisimi uyumlu (orantili) durumda.",
     },
     "adv_bmi_very_low": {
         "uz": "⚠️ {sub_loc} tana vazni yetishmovchiligi yaqqol namoyon bo'lmoqda. Bu sog'liqqa salbiy ta'sir qilishi mumkin. Yuqori kaloriyali oqsilli ovqatlanish va shifokor ko'rigi tavsiya etiladi.",
@@ -356,41 +185,6 @@ _T = {
         "tm": "Visseral (icki) yag derejesi yokary. Bu moddalaryn calsyk bozulmagyna eltip biler. Sagdyn iymitlenme we kardio masklar zerur.",
         "tr": "Visseral (ic) yag orani yuksek. Bu metabolizma bozukluguna yol acabilir. Saglikli beslenme and kardiyo egzersizleri gereklidir.",
     },
-    "mcri_optimal": {
-        "uz": "Xavf past",
-        "ru": "Низкий риск",
-        "en": "Low risk",
-        "tg": "Хавфи паст",
-        "kz": "Қауіп төмен",
-        "tm": "Pes howp",
-        "tr": "Dusuk risk",
-    },
-    "mcri_moderate": {
-        "uz": "O'rtacha xavf (Adipoz fenotip bosqichi)",
-        "ru": "Умеренный риск (Стадия адипозного фенотипа)",
-        "en": "Moderate risk (Adipose phenotype stage)",
-        "tg": "Хавфи миёна (марҳилаи фенотипи адипозӣ)",
-        "kz": "Орташа қауіп",
-        "tm": "Orta howp (adipoz fenotip tapgyry)",
-        "tr": "Orta risk (adipoz fenotip asamasi)",
-    },
-    "mcri_high": {
-        "uz": "Yuqori xavf (Ortiqcha yog' va mushak yetishmovchiligi)",
-        "ru": "Высокий риск (Избыток жира и дефицит мышц)",
-        "en": "High risk (Fat excess and muscle deficit)",
-        "tg": "Хавфи баланд (зиёдатии чарб ва норасоии мушак)",
-        "kz": "Жоғары қауіп",
-        "tm": "Yokary howp (artyk yag we muskul yetmezciligi)",
-        "tr": "Yuksek risk (fazla yag ve kas eksikligi)",
-    },
-    "adv_mcri_high": {
-        "uz": "⚠️ Внимание! MCRI (Kompleks risk indeksi) yuqori. Moddalar almashinuvida adipoz fenotip aniqlandi, mutaxassis (endokrinolog, diyetolog) ko'rigi zudlik bilan tavsiya etiladi.",
-        "ru": "⚠️ Внимание! MCRI (Комплекс Риск Индекс) высокий. Выявлен адипозный фенотип в обмене веществ, настоятельно рекомендуется консультация специалиста (эндокринолог, диетолог).",
-        "en": "⚠️ Attention! High MCRI. An adipose phenotype in metabolism has been identified, specialist consultation is strongly recommended.",
-        "kz": "⚠️ Назар аударыңыз! MCRI жоғары. Зат алмасуда адипозды фенотип анықталды, маман кеңесі қатаң ұсынылады.",
-        "tm": "⚠️ Uns berin! MCRI yokary. Calysykda adipoz fenotip anyklanyldy, hünärmen (endokrinolog, dietolog) barlagy gyssagly maslahat berilyar.",
-        "tr": "⚠️ Dikkat! MCRI yuksek. Metabolizmada adipoz fenotip belirlendi, en kisa surede uzman (endokrinolog, diyetisyen) muayenesi onerilir.",
-    },
     "cm": {
         "uz": "см",
         "ru": "см",
@@ -423,19 +217,7 @@ def _t(key: str, lang: str, **kwargs) -> str:
 
 
 def _is_male_gender(gender: str) -> bool:
-    value = (gender or "").strip().lower()
-    return any(
-        marker in value
-        for marker in (
-            "erkak",
-            "male",
-            "boy",
-            "o'g'il",
-            "ogil",
-            "\u045e\u0493\u0438\u043b",
-            "\u043c\u0430\u043b\u044c\u0447\u0438\u043a",
-        )
-    )
+    return normalize_sex(gender) == "male"
 
 
 def get_ideal_height_by_age_and_gender(age: int, gender: str) -> float:
@@ -1258,87 +1040,21 @@ def calculate_detailed_indices(
     z_bmi = round((bmi - ideal_bmi) / sd_bmi, 2) if sd_bmi > 0 else 0
     z_tbw = round((tbw - ideal_tbw) / sd_tbw, 2) if sd_tbw > 0 else 0
 
-    # Author indices use measured FFM only. Legacy composition estimates above
-    # remain separate display values and never enter the v6 model.
-    v6 = calculate_v6(
-        age_months=age * 12 if age_months is None else age_months,
-        sex=gender,
-        height_cm=height,
-        weight_kg=weight,
-        ffm_kg=m.get("ffm_kg", m.get("ffm_measured_kg")),
-        fm_kg=m.get("independent_fm_kg", m.get("fat_mass")),
-        thigh_circ_cm=m.get("thigh_circ_cm", m.get("thigh_circumference")),
-        calf_circ_cm=m.get("calf_circ_cm", m.get("calf_circumference")),
-        upper_arm_circ_cm=m.get("upper_arm_circ_cm", m.get("shoulder_circumference")),
-        haz=m.get("haz"),
-        waz=m.get("waz"),
-        baz=m.get("baz"),
-    )
-    if v6["haz"] is not None:
-        z_h, z_w, z_bmi = v6["haz"], v6["waz"], v6["baz"]
+    exact_months = age * 12 if age_months is None else age_months
+    haz = who_z("HFA", height, gender, exact_months)
+    waz = who_z("WFA", weight, gender, exact_months)
+    baz = who_z("BFA", weight / (height / 100) ** 2, gender, exact_months)
+    if haz is not None:
+        z_h, z_w, z_bmi = haz, waz, baz
     centile = get_centile_from_z(z_bmi)
     corridor = get_corridor_from_z(z_bmi, lang)
-    hmai, mii, adi, mcri = (v6[k] for k in ("hmai", "mii", "adi", "mcri"))
-    component_flags = v6["component_flags"]
-    qc_status = v6["qc_status"]
-    hmai_category, mii_category, adi_category, mcri_category = (
-        v6[k + "_category"] for k in ("hmai", "mii", "adi", "mcri")
+    morphology = morphology_from_measurements(
+        age_months=exact_months, sex=gender, height_cm=height,
+        measurements=m, bia=m.get("body_composition_raw"), region=m.get("region"),
     )
-    raw_hmai_category, raw_mii_category = hmai_category, mii_category
-    # Category labels describe research scores; no acceleration or diagnostic claims.
-    labels = {
-        "uz": {
-            "high": "Yuqori",
-            "satisfactory": "Qoniqarli",
-            "borderline": "Chegaraviy",
-            "low": "Past",
-            "harmonic": "Mutanosib",
-            "disharmonic": "O?rtacha dispropor?siya",
-            "severe": "Yuqori disproportsiya",
-            "low_risk": "Past",
-            "moderate_risk": "O?rtacha",
-            "high_risk": "Yuqori",
-            "very_high_risk": "Juda yuqori",
-            "not_calculated": "Hisoblanmadi",
-        },
-        "ru": {
-            "high": "???????",
-            "satisfactory": "??????????????????",
-            "borderline": "???????????",
-            "low": "??????",
-            "harmonic": "???????????????",
-            "disharmonic": "????????? ????????????",
-            "severe": "??????? ????????????",
-            "low_risk": "??????",
-            "moderate_risk": "?????????",
-            "high_risk": "???????",
-            "very_high_risk": "????? ???????",
-            "not_calculated": "?? ?????????",
-        },
-        "en": {
-            "high": "High",
-            "satisfactory": "Satisfactory",
-            "borderline": "Borderline",
-            "low": "Low",
-            "harmonic": "Proportionate",
-            "disharmonic": "Moderate disproportion",
-            "severe": "High disproportion",
-            "low_risk": "Low",
-            "moderate_risk": "Moderate",
-            "high_risk": "High",
-            "very_high_risk": "Very high",
-            "not_calculated": "Not calculated",
-        },
-    }
-    category_text = labels.get(lang, labels["en"])
-    hmai_desc, mii_desc, adi_desc, mcri_desc = (
-        category_text[v6[k + "_category"]] for k in ("hmai", "mii", "adi", "mcri")
-    )
-    extreme_z_flag = v6["baz"] is not None and abs(v6["baz"]) > 5
-    component_z = [v6[k] for k in ("z_fmi", "z_ffmi") if v6[k] is not None]
-    max_mii_component_z = max(map(abs, component_z)) if component_z else None
-    severe_component_flag = max_mii_component_z is not None and max_mii_component_z >= 3
-    component_warning = max_mii_component_z is not None and 2 <= max_mii_component_z < 3
+    component_flags = composition["component_flags"]
+    qc_status = "warning" if component_flags else "ok"
+    extreme_z_flag = baz is not None and abs(baz) > 5
 
     # 6. Morphological Type
     if z_bmi < -1.5 or (z_h > 1.0 and z_bmi < -0.5):
@@ -1434,52 +1150,11 @@ def calculate_detailed_indices(
         "visceral_norm": visceral_norm,
         "centile": centile,
         "corridor": corridor,
-        "hmai": hmai,
-        "hmai_score": hmai,
-        "hmai_category": hmai_category,
-        "hmai_desc": hmai_desc,
-        "mii": mii,
-        "mii_score": mii,
-        "mii_category": mii_category,
-        "mii_desc": mii_desc,
-        "adi": adi,
-        "adi_score": adi,
-        "adi_category": adi_category,
-        "adi_desc": adi_desc,
-        "mcri": mcri,
-        "mcri_score": mcri,
-        "mcri_category": mcri_category,
-        "mcri_desc": mcri_desc,
-        "raw_category": {
-            "hmai": raw_hmai_category,
-            "mii": raw_mii_category,
-            "adi": adi_category,
-            "mcri": mcri_category,
-        },
-        "final_category": {
-            "hmai": hmai_category,
-            "mii": mii_category,
-            "adi": adi_category,
-            "mcri": mcri_category,
-        },
+        "morphology_indices": morphology,
         "component_flags": component_flags,
         "qc_status": qc_status,
-        "range_check_passed": (
-            (hmai is None or 0 <= hmai <= 100)
-            and (mii is None or 0 <= mii <= 100)
-            and (adi is None or 0 <= adi <= 100)
-            and (mcri is None or 0 <= mcri <= 100)
-        ),
-        "reference_model_version": REFERENCE_MODEL_VERSION,
+        "reference_model_version": MODEL_VERSION,
         "extreme_z_flag": extreme_z_flag,
-        "severe_component_flag": severe_component_flag,
-        "component_warning": component_warning,
-        "z_fm": v6["z_fmi"],
-        "z_mq": None,
-        "z_hyd": None,
-        "z_smm": None,
-        "mq": None,
-        "max_mii_component_z": max_mii_component_z,
         "morphological_type": morphological_type,
         "morphological_type_key": morph_type_key,
         "biological_age_status": biological_age_status,
@@ -1488,7 +1163,7 @@ def calculate_detailed_indices(
         "secular_trend_key": secular_trend_key,
         "advice": advice,
         "growth_reference_version": "supplied_v6_WHO_LMS"
-        if v6["baz"] is not None
+        if baz is not None
         else "UZ_FALLBACK_SCREENING",
-        **v6,
+
     }

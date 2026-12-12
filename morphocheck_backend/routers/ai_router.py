@@ -154,6 +154,9 @@ async def ai_chat(
         lang_code = request_lang.get() or "uz"
         system_prompt = (
             f"You are MorphoAI Assistant. Context: {req.context_page}. Data: {context_data_str}. "
+            "SUYOMI and morphology_indices.smmi are signed descriptive research contrasts. "
+            "Interpret below/within/above only against their supplied P10/P90; they are not clinical diagnoses or risk scores. "
+            "Do not recommend treatment from these indices. Never confuse morphology SMMI with skeletal muscle mass index. "
             f"Please respond in language: {lang_code.upper()}."
         )
         contents = _build_chat_contents(req, system_prompt)

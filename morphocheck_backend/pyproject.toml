@@ -1,11 +1,14 @@
 [project]
 name = "morphocheck_backend"
 version = "0.1.0"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 
 [tool.ruff]
 line-length = 88
-target-version = "py39"
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff.lint]
 select = [
@@ -27,6 +30,7 @@ max-complexity = 70
 
 [tool.ruff.lint.per-file-ignores]
 "main.py" = ["E402"]  # environment/bootstrap setup must precede app imports
+"tests/conftest.py" = ["E402"]  # isolate configuration before application imports
 "alembic/env.py" = ["E402"]
 "scripts/migrate_sqlite_to_postgres.py" = ["E402"]
 "scripts/setup_superadmin.py" = ["E402"]

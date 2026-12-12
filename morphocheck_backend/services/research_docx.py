@@ -1,4 +1,5 @@
 import io
+from datetime import date, datetime
 
 from docx import Document
 from docx.enum.table import WD_ALIGN_VERTICAL
@@ -88,8 +89,12 @@ def _remove_table_borders(table):
 
 
 def _format_date(date_str):
-    if not date_str or not isinstance(date_str, str):
-        return date_str
+    """Always return display text, including for optional imported dates."""
+    if not date_str:
+        return "-"
+    if isinstance(date_str, (date, datetime)):
+        return date_str.strftime("%d.%m.%Y")
+    date_str = str(date_str)
     parts = date_str.split(".")
     if len(parts) == 3 and len(parts[0]) == 4:
         return f"{parts[2]}.{parts[1]}.{parts[0]}"
@@ -1483,6 +1488,27 @@ def generate_researcher_docx(data: dict, lang: str = "ru") -> io.BytesIO:
     add_r_row("в", L["fat_sub"], data.get("fat_subscapular"))
     add_r_row("г", L["fat_iliac"], data.get("fat_iliac"))
     add_r_row("д", L["fat_pop"], data.get("fat_popliteal"))
+
+    from services.morphology_indices import (
+        legacy_unavailable,
+        report_metadata,
+        report_rows,
+    )
+    morphology = data.get("morphology_indices") or legacy_unavailable()
+    doc.add_page_break()
+    doc.add_heading("SUYOMI / SMMI", level=1)
+    table = doc.add_table(rows=0, cols=3)
+    table.style = "Table Grid"
+    for values in report_rows(morphology, lang):
+        cells = table.add_row().cells
+        for cell, value in zip(cells, values, strict=True):
+            _set_cell_font(cell, value, size=10)
+    for line in report_metadata(morphology, lang):
+        paragraph = doc.add_paragraph(line)
+        paragraph.paragraph_format.space_after = Pt(3)
+        for run in paragraph.runs:
+            run.font.size = Pt(9)
+
 
     # Signature block at the bottom
     doc.add_paragraph().paragraph_format.space_before = Pt(10)

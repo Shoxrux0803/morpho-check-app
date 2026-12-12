@@ -36,6 +36,7 @@ import Face6Icon from '@mui/icons-material/Face6';
 import GrowthChart from './Charts/GrowthChart';
 import MeasurementQualityPanel from './MeasurementQualityPanel';
 import BIAResultsPanel from './BIAResultsPanel';
+import MorphologyIndicesPanel from './MorphologyIndicesPanel';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useLanguage, LANGUAGES } from '../contexts/LanguageContext';
@@ -783,7 +784,7 @@ export default function AnalysisResults({
                           sx={{
                             p: 2,
                             borderRadius: 2,
-                            bgcolor: `${analytics.height.status.color}05`,
+                            bgcolor: `color-mix(in srgb, ${analytics.height.status.color} 1.96%, transparent)`,
                           }}
                         >
                           <Tooltip title={t('hazDesc')} arrow>
@@ -853,7 +854,7 @@ export default function AnalysisResults({
                           sx={{
                             p: 2,
                             borderRadius: 2,
-                            bgcolor: `${analytics.weight.status.color}05`,
+                            bgcolor: `color-mix(in srgb, ${analytics.weight.status.color} 1.96%, transparent)`,
                           }}
                         >
                           <Tooltip title={t('wazDesc')} arrow>
@@ -923,7 +924,7 @@ export default function AnalysisResults({
                           sx={{
                             p: 2,
                             borderRadius: 2,
-                            bgcolor: `${analytics.bmi.status.color}05`,
+                            bgcolor: `color-mix(in srgb, ${analytics.bmi.status.color} 1.96%, transparent)`,
                           }}
                         >
                           <Tooltip title={t('bazDesc')} arrow>
@@ -1167,7 +1168,7 @@ export default function AnalysisResults({
                 )}
               </Box>
 
-              {/* Detal ko'rsatkichlar (HMAI, MII, ADI) - Faqat ro'yxatdan o'tgan mutaxassislar uchun */}
+              {/* Detailed morphology results for registered specialists. */}
               {isAuthenticated && canShowDetailedIndices && (
                 <>
                   <Typography
@@ -1181,115 +1182,12 @@ export default function AnalysisResults({
                   >
                     {t('detailedIndices')}
                   </Typography>
+                  {canShowBioimpedance && (
+                    <MorphologyIndicesPanel
+                      data={analysis?.indices?.morphology_indices}
+                    />
+                  )}
                   <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper
-                        variant="outlined"
-                        sx={{
-                          p: 2,
-                          borderRadius: 2,
-                          height: '100%',
-                          borderLeft: '4px solid #3f51b5',
-                        }}
-                      >
-                        <Typography variant="subtitle2" color="text.secondary">
-                          {t('hmai')}
-                        </Typography>
-                        <Typography variant="h5" fontWeight={700}>
-                          {analysis?.indices?.hmai ?? '—'}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          display="block"
-                          sx={{ mt: 1, fontStyle: 'italic', lineHeight: 1.2 }}
-                        >
-                          {analysis?.indices?.hmai_desc ?? '—'}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper
-                        variant="outlined"
-                        sx={{
-                          p: 2,
-                          borderRadius: 2,
-                          height: '100%',
-                          borderLeft: '4px solid #4caf50',
-                        }}
-                      >
-                        <Typography variant="subtitle2" color="text.secondary">
-                          {t('mii')}
-                        </Typography>
-                        <Typography variant="h5" fontWeight={700}>
-                          {analysis?.indices?.mii ?? '—'}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          display="block"
-                          sx={{ mt: 1, fontStyle: 'italic', lineHeight: 1.2 }}
-                        >
-                          {analysis?.indices?.mii_desc ?? '—'}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper
-                        variant="outlined"
-                        sx={{
-                          p: 2,
-                          borderRadius: 2,
-                          height: '100%',
-                          borderLeft: '4px solid #ff9800',
-                        }}
-                      >
-                        <Typography variant="subtitle2" color="text.secondary">
-                          {t('adi')}
-                        </Typography>
-                        <Typography variant="h5" fontWeight={700}>
-                          {analysis?.indices?.adi ?? '—'}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          display="block"
-                          sx={{ mt: 1, fontStyle: 'italic', lineHeight: 1.2 }}
-                        >
-                          {analysis?.indices?.adi_desc ?? '—'}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                        <Typography variant="subtitle2" color="text.secondary">
-                          MCRI-6
-                        </Typography>
-                        <Typography variant="h5" fontWeight={700}>
-                          {Number.isFinite(analysis?.indices?.mcri)
-                            ? analysis.indices.mcri.toFixed(2)
-                            : '?'}
-                        </Typography>
-                        <Typography variant="caption">
-                          {analysis?.indices?.mcri_desc ?? '?'}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                    <Grid size={{ xs: 12 }}>
-                      <Typography variant="caption" color="text.secondary">
-                        v6.0 ? 0?100 ? 30?90{' '}
-                        {lang === 'uz'
-                          ? 'oy'
-                          : lang === 'ru'
-                            ? '???.'
-                            : 'months'}
-                        {' ? '}
-                        {lang === 'uz'
-                          ? 'Tadqiqot indeksi. Klinik tashxis sifatida tasdiqlanmagan.'
-                          : lang === 'ru'
-                            ? '????????????????? ??????. ??????????? ????????? ?? ?????????.'
-                            : 'Research index. Not clinically validated.'}
-                      </Typography>
-                    </Grid>
-
                     <Grid size={{ xs: 6, md: 4 }}>
                       <Paper
                         variant="outlined"
@@ -1454,224 +1352,235 @@ export default function AnalysisResults({
           </Card>
 
           {/* AI Prognostik Tahlil */}
-          {root?.ai_predictions && (
-            <Card
-              className="mc-surface-reveal"
-              elevation={2}
-              sx={{
-                '--mc-delay': '90ms',
-                mb: 3,
-                borderRadius: 2,
-                background: (theme) =>
-                  theme.palette.mode === 'dark'
-                    ? 'linear-gradient(145deg, #1e1e1e, #2d2d2d)'
-                    : 'linear-gradient(145deg, #f8f9fa, #ffffff)',
-              }}
-            >
-              <CardHeader
-                avatar={<InsightsOutlinedIcon />}
-                title={
-                  <Typography variant="h6" fontWeight={700}>
-                    {t('aiPrognosticTitle')}
-                  </Typography>
-                }
+          {root?.ai_predictions &&
+            Object.keys(root.ai_predictions).length > 0 && (
+              <Card
+                className="mc-surface-reveal"
+                elevation={2}
                 sx={{
-                  background: 'linear-gradient(90deg, #6a1b9a, #8e24aa)',
-                  color: '#fff',
-                  '& .MuiCardHeader-avatar': { color: 'inherit' },
+                  '--mc-delay': '90ms',
+                  mb: 3,
+                  borderRadius: 2,
+                  background: (theme) =>
+                    theme.palette.mode === 'dark'
+                      ? 'linear-gradient(145deg, #1e1e1e, #2d2d2d)'
+                      : 'linear-gradient(145deg, #f8f9fa, #ffffff)',
                 }}
-              />
-              <CardContent>
-                <Grid container spacing={3}>
-                  {age < 18 && (
-                    <Grid size={{ xs: 12, md: 4 }}>
+              >
+                <CardHeader
+                  avatar={<InsightsOutlinedIcon />}
+                  title={
+                    <Typography variant="h6" fontWeight={700}>
+                      {t('aiPrognosticTitle')}
+                    </Typography>
+                  }
+                  sx={{
+                    background: 'linear-gradient(90deg, #6a1b9a, #8e24aa)',
+                    color: '#fff',
+                    '& .MuiCardHeader-avatar': { color: 'inherit' },
+                  }}
+                />
+                <CardContent>
+                  <Grid container spacing={3}>
+                    {age < 18 && (
+                      <Grid size={{ xs: 12, md: 4 }}>
+                        <Paper
+                          variant="outlined"
+                          sx={{
+                            p: 3,
+                            borderRadius: 3,
+                            height: '100%',
+                            textAlign: 'center',
+                            borderColor: '#8e24aa',
+                            borderWidth: 2,
+                            boxShadow: '0 4px 15px rgba(142,36,170,0.1)',
+                          }}
+                        >
+                          <Typography
+                            variant="subtitle2"
+                            color="text.secondary"
+                            sx={{
+                              mb: 1,
+                              textTransform: 'uppercase',
+                              letterSpacing: 1,
+                            }}
+                          >
+                            {t('estimatedAdultHeight')}
+                          </Typography>
+                          <Typography
+                            variant="h2"
+                            sx={{ color: '#8e24aa', fontWeight: 800, mb: 1 }}
+                          >
+                            {root.ai_predictions.adult_height_prediction}{' '}
+                            <Typography component="span" variant="h5">
+                              sm
+                            </Typography>
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {t('estimatedAdultHeightDesc')}
+                          </Typography>
+                        </Paper>
+                      </Grid>
+                    )}
+
+                    <Grid size={{ xs: 12, md: age < 18 ? 8 : 12 }}>
                       <Paper
                         variant="outlined"
-                        sx={{
-                          p: 3,
-                          borderRadius: 3,
-                          height: '100%',
-                          textAlign: 'center',
-                          borderColor: '#8e24aa',
-                          borderWidth: 2,
-                          boxShadow: '0 4px 15px rgba(142,36,170,0.1)',
-                        }}
+                        sx={{ p: 3, borderRadius: 3, height: '100%' }}
                       >
                         <Typography
-                          variant="subtitle2"
-                          color="text.secondary"
-                          sx={{
-                            mb: 1,
-                            textTransform: 'uppercase',
-                            letterSpacing: 1,
-                          }}
+                          variant="h6"
+                          sx={{ mb: 2, fontWeight: 700 }}
                         >
-                          {t('estimatedAdultHeight')}
+                          {t('healthRiskTitle')}
                         </Typography>
-                        <Typography
-                          variant="h2"
-                          sx={{ color: '#8e24aa', fontWeight: 800, mb: 1 }}
-                        >
-                          {root.ai_predictions.adult_height_prediction}{' '}
-                          <Typography component="span" variant="h5">
-                            sm
-                          </Typography>
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {t('estimatedAdultHeightDesc')}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-                  )}
 
-                  <Grid size={{ xs: 12, md: age < 18 ? 8 : 12 }}>
-                    <Paper
-                      variant="outlined"
-                      sx={{ p: 3, borderRadius: 3, height: '100%' }}
-                    >
-                      <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>
-                        {t('healthRiskTitle')}
-                      </Typography>
-
-                      <Box sx={{ mb: 2 }}>
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            mb: 0.5,
-                          }}
-                        >
-                          <Typography variant="body2" fontWeight={600}>
-                            {t('obesityRisk')}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight={800}
-                            color={
-                              root.ai_predictions.risks.obesity_risk > 50
-                                ? 'error.main'
-                                : 'text.primary'
-                            }
+                        <Box sx={{ mb: 2 }}>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              mb: 0.5,
+                            }}
                           >
-                            {root.ai_predictions.risks.obesity_risk}%
-                          </Typography>
-                        </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={root.ai_predictions.risks.obesity_risk}
-                          sx={{
-                            height: 8,
-                            borderRadius: 4,
-                            bgcolor: 'rgba(0,0,0,0.05)',
-                            '& .MuiLinearProgress-bar': {
-                              bgcolor:
+                            <Typography variant="body2" fontWeight={600}>
+                              {t('obesityRisk')}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              fontWeight={800}
+                              color={
                                 root.ai_predictions.risks.obesity_risk > 50
-                                  ? '#e53935'
-                                  : root.ai_predictions.risks.obesity_risk > 25
-                                    ? '#ff9800'
-                                    : '#43a047',
-                            },
-                          }}
-                        />
-                      </Box>
-
-                      <Box sx={{ mb: 2 }}>
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            mb: 0.5,
-                          }}
-                        >
-                          <Typography variant="body2" fontWeight={600}>
-                            {t('metabolicRisk')}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight={800}
-                            color={
-                              root.ai_predictions.risks
-                                .metabolic_syndrome_risk > 50
-                                ? 'error.main'
-                                : 'text.primary'
-                            }
-                          >
-                            {root.ai_predictions.risks.metabolic_syndrome_risk}%
-                          </Typography>
+                                  ? 'error.main'
+                                  : 'text.primary'
+                              }
+                            >
+                              {root.ai_predictions.risks.obesity_risk}%
+                            </Typography>
+                          </Box>
+                          <LinearProgress
+                            variant="determinate"
+                            value={root.ai_predictions.risks.obesity_risk}
+                            sx={{
+                              height: 8,
+                              borderRadius: 4,
+                              bgcolor: 'rgba(0,0,0,0.05)',
+                              '& .MuiLinearProgress-bar': {
+                                bgcolor:
+                                  root.ai_predictions.risks.obesity_risk > 50
+                                    ? '#e53935'
+                                    : root.ai_predictions.risks.obesity_risk >
+                                        25
+                                      ? '#ff9800'
+                                      : '#43a047',
+                              },
+                            }}
+                          />
                         </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={
-                            root.ai_predictions.risks.metabolic_syndrome_risk
-                          }
-                          sx={{
-                            height: 8,
-                            borderRadius: 4,
-                            bgcolor: 'rgba(0,0,0,0.05)',
-                            '& .MuiLinearProgress-bar': {
-                              bgcolor:
+
+                        <Box sx={{ mb: 2 }}>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              mb: 0.5,
+                            }}
+                          >
+                            <Typography variant="body2" fontWeight={600}>
+                              {t('metabolicRisk')}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              fontWeight={800}
+                              color={
                                 root.ai_predictions.risks
                                   .metabolic_syndrome_risk > 50
-                                  ? '#e53935'
-                                  : root.ai_predictions.risks
-                                        .metabolic_syndrome_risk > 25
-                                    ? '#ff9800'
-                                    : '#43a047',
-                            },
-                          }}
-                        />
-                      </Box>
-
-                      <Box>
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            mb: 0.5,
-                          }}
-                        >
-                          <Typography variant="body2" fontWeight={600}>
-                            {t('musculoskeletalRisk')}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight={800}
-                            color={
-                              root.ai_predictions.risks.musculoskeletal_risk >
-                              50
-                                ? 'error.main'
-                                : 'text.primary'
+                                  ? 'error.main'
+                                  : 'text.primary'
+                              }
+                            >
+                              {
+                                root.ai_predictions.risks
+                                  .metabolic_syndrome_risk
+                              }
+                              %
+                            </Typography>
+                          </Box>
+                          <LinearProgress
+                            variant="determinate"
+                            value={
+                              root.ai_predictions.risks.metabolic_syndrome_risk
                             }
-                          >
-                            {root.ai_predictions.risks.musculoskeletal_risk}%
-                          </Typography>
+                            sx={{
+                              height: 8,
+                              borderRadius: 4,
+                              bgcolor: 'rgba(0,0,0,0.05)',
+                              '& .MuiLinearProgress-bar': {
+                                bgcolor:
+                                  root.ai_predictions.risks
+                                    .metabolic_syndrome_risk > 50
+                                    ? '#e53935'
+                                    : root.ai_predictions.risks
+                                          .metabolic_syndrome_risk > 25
+                                      ? '#ff9800'
+                                      : '#43a047',
+                              },
+                            }}
+                          />
                         </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={root.ai_predictions.risks.musculoskeletal_risk}
-                          sx={{
-                            height: 8,
-                            borderRadius: 4,
-                            bgcolor: 'rgba(0,0,0,0.05)',
-                            '& .MuiLinearProgress-bar': {
-                              bgcolor:
+
+                        <Box>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              mb: 0.5,
+                            }}
+                          >
+                            <Typography variant="body2" fontWeight={600}>
+                              {t('musculoskeletalRisk')}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              fontWeight={800}
+                              color={
                                 root.ai_predictions.risks.musculoskeletal_risk >
                                 50
-                                  ? '#e53935'
-                                  : root.ai_predictions.risks
-                                        .musculoskeletal_risk > 25
-                                    ? '#ff9800'
-                                    : '#43a047',
-                            },
-                          }}
-                        />
-                      </Box>
-                    </Paper>
+                                  ? 'error.main'
+                                  : 'text.primary'
+                              }
+                            >
+                              {root.ai_predictions.risks.musculoskeletal_risk}%
+                            </Typography>
+                          </Box>
+                          <LinearProgress
+                            variant="determinate"
+                            value={
+                              root.ai_predictions.risks.musculoskeletal_risk
+                            }
+                            sx={{
+                              height: 8,
+                              borderRadius: 4,
+                              bgcolor: 'rgba(0,0,0,0.05)',
+                              '& .MuiLinearProgress-bar': {
+                                bgcolor:
+                                  root.ai_predictions.risks
+                                    .musculoskeletal_risk > 50
+                                    ? '#e53935'
+                                    : root.ai_predictions.risks
+                                          .musculoskeletal_risk > 25
+                                      ? '#ff9800'
+                                      : '#43a047',
+                              },
+                            }}
+                          />
+                        </Box>
+                      </Paper>
+                    </Grid>
                   </Grid>
-                </Grid>
-              </CardContent>
-            </Card>
-          )}
+                </CardContent>
+              </Card>
+            )}
 
           {/* Analysis-linked AI Assistant */}
           <Card
@@ -1903,7 +1812,8 @@ export default function AnalysisResults({
                         height: 42,
                         borderRadius: 2.5,
                         color: '#fff',
-                        background: 'linear-gradient(135deg, #0f766e, #0284c7)',
+                        background:
+                          'linear-gradient(135deg, var(--theme-primary), var(--theme-secondary))',
                         boxShadow: '0 8px 18px rgba(14, 116, 144, 0.24)',
                       }}
                     >
@@ -1953,7 +1863,7 @@ export default function AnalysisResults({
                               display: 'grid',
                               placeItems: 'center',
                               mt: 0.1,
-                              color: '#0f766e',
+                              color: 'var(--theme-primary)',
                               bgcolor: 'rgba(20, 184, 166, 0.14)',
                               fontSize: 12,
                               fontWeight: 800,

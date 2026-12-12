@@ -5,9 +5,10 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from 'react';
-import { get, set } from 'idb-keyval';
-import { postAnalysis } from '../services/api';
+import { get, set, update } from 'idb-keyval';
+import { syncMeasurementQueue } from '../services/offlineQueue';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -24,18 +25,24 @@ export const OfflineSyncProvider = ({ children }) => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [queue, setQueue] = useState([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const syncingRef = useRef(false);
+  const activeQueueRef = useRef(queueKey);
+  activeQueueRef.current = queueKey;
   const [editingItem, setEditingItem] = useState(null);
 
   // Request Persistent Storage
   useEffect(() => {
     if (navigator.storage && navigator.storage.persist) {
-      navigator.storage.persist().then((persistent) => {
-        if (persistent) {
-          console.info(
-            'Storage will not be cleared except by explicit user action.'
-          );
-        }
-      });
+      navigator.storage
+        .persist()
+        .then((persistent) => {
+          if (persistent) {
+            console.info(
+              'Storage will not be cleared except by explicit user action.'
+            );
+          }
+        })
+        .catch(console.warn);
     }
   }, []);
 
@@ -46,7 +53,7 @@ export const OfflineSyncProvider = ({ children }) => {
       return;
     }
     const stored = (await get(queueKey)) || [];
-    setQueue(stored);
+    if (activeQueueRef.current === queueKey) setQueue(stored);
   }, [queueKey]);
 
   // Update online status
@@ -81,54 +88,19 @@ export const OfflineSyncProvider = ({ children }) => {
 
   // Sync logic
   const syncItems = useCallback(async () => {
-    if (!navigator.onLine || isSyncing) return;
-
-    if (!queueKey) return;
-    const currentQueue = (await get(queueKey)) || [];
-    if (currentQueue.length === 0) return;
-
-    // Only sync items that are 'pending' or were previously 'failed' but we want to retry
-    const itemsToSync = currentQueue.filter(
-      (item) => item.status !== 'syncing'
-    );
-    if (itemsToSync.length === 0) return;
-
+    if (!navigator.onLine || syncingRef.current || !queueKey) return;
+    syncingRef.current = true;
     setIsSyncing(true);
-    const toastId = toast.loading(`Syncing ${itemsToSync.length} records...`);
-
-    const updatedQueue = [...currentQueue];
-
-    for (const item of itemsToSync) {
-      const idx = updatedQueue.findIndex((q) => q.id === item.id);
-      if (idx === -1) continue;
-
-      updatedQueue[idx].status = 'syncing';
-      setQueue([...updatedQueue]);
-
-      try {
-        await postAnalysis(item.payload, item.lang, item.id);
-        // Success: remove from updatedQueue
-        updatedQueue.splice(idx, 1);
-        await set(queueKey, updatedQueue);
-        setQueue([...updatedQueue]);
-      } catch (err) {
-        console.error('Sync failed for item:', item.id, err);
-        updatedQueue[idx].status = 'failed';
-        updatedQueue[idx].lastError = err.message || 'Unknown error';
-        updatedQueue[idx].attempts = (updatedQueue[idx].attempts || 0) + 1;
-        await set(queueKey, updatedQueue);
-        setQueue([...updatedQueue]);
-      }
+    try {
+      await syncMeasurementQueue(queueKey);
+      await loadQueue();
+    } catch (err) {
+      console.error('Offline sync failed:', err);
+    } finally {
+      syncingRef.current = false;
+      setIsSyncing(false);
     }
-
-    setIsSyncing(false);
-    const remaining = updatedQueue.length;
-    if (remaining === 0) {
-      toast.success('All data synced successfully!', { id: toastId });
-    } else {
-      toast.error(`Sync finished. ${remaining} items failed.`, { id: toastId });
-    }
-  }, [isSyncing, queueKey]);
+  }, [queueKey, loadQueue]);
 
   // Auto-sync when coming online
   useEffect(() => {
@@ -141,7 +113,6 @@ export const OfflineSyncProvider = ({ children }) => {
     if (!queueKey) {
       throw new Error('Offline navbat uchun foydalanuvchi aniqlanmadi');
     }
-    const currentQueue = (await get(queueKey)) || [];
     const newItem = {
       id: `sync_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       payload,
@@ -152,10 +123,9 @@ export const OfflineSyncProvider = ({ children }) => {
       lastError: null,
       ownerId,
     };
-    const newQueue = [...currentQueue, newItem];
-    await set(queueKey, newQueue);
+    await update(queueKey, (items = []) => [...items, newItem]);
     await set('active_measurement_queue_key', queueKey);
-    setQueue(newQueue);
+    await loadQueue();
     toast.success('Saved offline. Will sync when online.', { icon: '📥' });
 
     // Try to register background sync if supported
@@ -171,26 +141,44 @@ export const OfflineSyncProvider = ({ children }) => {
 
   const removeFromQueue = async (id) => {
     if (!queueKey) return;
-    const currentQueue = (await get(queueKey)) || [];
-    const newQueue = currentQueue.filter((item) => item.id !== id);
-    await set(queueKey, newQueue);
-    setQueue(newQueue);
+    await update(queueKey, (items = []) =>
+      items.filter((item) => item.id !== id)
+    );
+    await loadQueue();
   };
 
   const updateQueueItem = async (id, updatedPayload) => {
     if (!queueKey) return;
-    const currentQueue = (await get(queueKey)) || [];
-    const idx = currentQueue.findIndex((item) => item.id === id);
-    if (idx !== -1) {
-      currentQueue[idx].payload = {
-        ...currentQueue[idx].payload,
-        ...updatedPayload,
-      };
-      currentQueue[idx].status = 'pending';
-      currentQueue[idx].lastError = null;
-      await set(queueKey, currentQueue);
-      setQueue([...currentQueue]);
-    }
+    await update(queueKey, (items = []) =>
+      items.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              id: `sync_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
+              payload: { ...item.payload, ...updatedPayload },
+              status: 'pending',
+              lastError: null,
+            }
+          : item
+      )
+    );
+    await loadQueue();
+  };
+
+  const clearQueue = async () => {
+    if (syncingRef.current) throw new Error('Sync is in progress');
+    if (!queueKey) return;
+    const clear = async () => {
+      await update(queueKey, () => []);
+      if (activeQueueRef.current === queueKey) {
+        setQueue([]);
+        setEditingItem(null);
+      }
+    };
+    // Also wait for a service worker / another tab using the shared queue lock.
+    if (navigator.locks?.request) {
+      await navigator.locks.request(`morphocheck:${queueKey}`, clear);
+    } else await clear();
   };
 
   return (
@@ -204,6 +192,7 @@ export const OfflineSyncProvider = ({ children }) => {
         setEditingItem,
         addToQueue,
         removeFromQueue,
+        clearQueue,
 
         updateQueueItem,
         syncManual: syncItems,

@@ -41,6 +41,8 @@ class BodyCompositionInput(BaseModel):
     mineral_bone_mass_kg: Optional[float] = Field(None, alias="mineralBoneMassKg")
     acm_percent: Optional[float] = Field(None, alias="acmPercent")
     acm_definition_version: Optional[str] = Field(None, alias="acmDefinitionVersion", max_length=120)
+    ffm_source: Optional[str] = Field(None, alias="ffmSource", max_length=80)
+    segmental_lean_source: Optional[str] = Field(None, alias="segmentalLeanSource", max_length=80)
     source: Optional[str] = Field("admin_input", max_length=80)
     measurement_date: Optional[str] = Field(None, alias="measurementDate", max_length=50)
     device_manufacturer: Optional[str] = Field(None, alias="deviceManufacturer", max_length=120)
@@ -496,7 +498,6 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: Optional[str] = None
-    plain_password: Optional[str] = None
     phone: Optional[str] = None
     role: str
     region: Optional[str] = None
@@ -747,6 +748,7 @@ class ResearchRecordCreate(BaseModel):
     chest_sitting_height: Optional[float] = None
     weight: Optional[float] = None
     ffm_measured_kg: Optional[float] = Field(None, gt=0, allow_inf_nan=False)
+    body_composition_raw: Optional[BodyCompositionInput] = None
     trunk_length: Optional[float] = None
     torso_length: Optional[float] = None
     chest_circumference_pause: Optional[float] = None
@@ -777,6 +779,7 @@ class ResearchRecordCreate(BaseModel):
 
 
 class ResearchRecordOut(ResearchRecordCreate):
+    morphology_indices: Optional[dict[str, Any]] = None
     id: int
     created_by_id: Optional[int] = None
     created_by_name: Optional[str] = None

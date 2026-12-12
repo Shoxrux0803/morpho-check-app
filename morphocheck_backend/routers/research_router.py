@@ -1,6 +1,7 @@
 import asyncio
 import calendar
 import io
+import math
 import re
 import urllib.parse
 from datetime import date, datetime, timezone
@@ -12,7 +13,6 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from fastapi.responses import StreamingResponse
 from jwt import InvalidTokenError as JWTError
 from openpyxl import Workbook, load_workbook
-from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -21,15 +21,38 @@ from sqlalchemy.orm import Session, joinedload
 from models.schemas import ResearchRecordCreate
 from models.user import User
 from models.userdata import ResearchRecord
-from routers.auth_router import get_current_user
+from routers.auth_router import _find_token_user, get_current_user
+from services.analyze_service import calculate_weight_summary
+from services.body_composition_service import (
+    calculate_body_composition,
+    estimate_phase_angle_from_anthropometry,
+    estimate_segmental_composition,
+)
+from services.clinical_service import clinical_service
 from services.consent_docx import generate_consent_docx
+from services.growth_reference import normalize_sex
 from services.indices_service import (
     calculate_age_independent_indices,
     calculate_detailed_indices,
 )
 from services.measurement_provenance import PROVENANCE_VERSION, input_sources
+from services.morphology_indices import (
+    MODEL_VERSION,
+    MORPHOLOGY_EXPORT_KEYS,
+    REFERENCE,
+    REFERENCE_SHA256,
+    REFERENCE_VERSION,
+    export_values,
+    legacy_unavailable,
+    morphology_from_measurements,
+)
 from services.research_docx import generate_researcher_docx
 from services.research_summary_docx import generate_research_summary_docx
+from services.xlsx_layout import (
+    RESEARCH_XLSX_CALCULATED_COLUMN_KEYS,
+    RESEARCH_XLSX_FIELD_ALIASES,
+    get_calculated_xlsx_headers,
+)
 from utils.audit_helper import record_audit_log
 from utils.database import get_db
 from utils.i18n_export import get_research_header
@@ -41,6 +64,8 @@ from utils.privacy import (
 )
 from utils.security import ALGORITHM, SECRET_KEY
 from utils.translit import lat2cyr
+from utils.uploads import read_excel_upload
+from utils.xlsx_security import force_workbook_strings
 
 router = APIRouter(tags=["Researcher"])
 
@@ -50,6 +75,7 @@ class ResearchBulkAction(BaseModel):
 
 
 RESEARCH_IMPORT_FIELDS = [
+    "body_composition_raw",
     "subject_code",
     "full_name",
     "school_name",
@@ -119,10 +145,10 @@ RESEARCH_IMPORT_FIELDS = [
     "arm_length",
     "shoulder_length",
     "shoulder_width",
-    "arm_circumference_total",
     "shoulder_circumference_rest",
     "shoulder_circumference_flexed",
     "forearm_length",
+    "arm_circumference_total",
     "hand_length",
     "dynamometry",
     "fat_triceps",
@@ -308,6 +334,7 @@ RESEARCH_EXPORT_FIELD_ORDER = [
     "shoulder_circumference_rest",
     "shoulder_circumference_flexed",
     "forearm_length",
+    "arm_circumference_total",
     "hand_length",
     "dynamometry",
     "fat_triceps",
@@ -341,7 +368,7 @@ RESEARCH_EXPORT_HEADERS = [
     "Онасининг бўйи (см)",
     "Олд юқори ёнбош ўсимтасидан (см)",
     "Қовуқ устидан (см)",
-    "Болдир баландлиги (см)",
+    "Болдир узунлиги (см)",
     "Чанноқ кенглиги (см)",
     "Сон узунлиги (см)",
     "Сон айланаси (см)",
@@ -506,6 +533,7 @@ def get_research_xlsx_styles():
 
 
 RESEARCH_TEMPLATE_LABELS = {
+    "body_composition_raw": "Device BIA JSON (measured inputs and provenance)",
     "ffm_measured_kg": "FFM (kg)",
     "subject_code": "Боланинг доимий коди",
     "full_name": "F.I.SH",
@@ -536,7 +564,7 @@ RESEARCH_TEMPLATE_LABELS = {
 
 RESEARCH_TEMPLATE_EXTRA_LABELS = {
     "parents_phone": "\u041e\u0442\u0430-\u043e\u043d\u0430 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0438",
-    "arm_circumference_total": "\u049a\u045e\u043b \u0430\u0439\u043b\u0430\u043d\u0430\u0441\u0438 (\u0441\u043c)",
+    "arm_circumference_total": "Билак айланаси (см)",
     "father_height": "\u041e\u0442\u0430\u0441\u0438\u043d\u0438\u043d\u0433 \u0431\u045e\u0439\u0438 (\u0441\u043c)",
     "mother_height": "\u041e\u043d\u0430\u0441\u0438\u043d\u0438\u043d\u0433 \u0431\u045e\u0439\u0438 (\u0441\u043c)",
     "consent_confirmed": "\u0420\u043e\u0437\u0438\u043b\u0438\u043a \u0442\u0430\u0441\u0434\u0438\u0493\u0438",
@@ -548,6 +576,8 @@ RESEARCH_TEMPLATE_EXTRA_LABELS = {
 
 
 def get_research_template_header(field: str) -> str:
+    if field == "body_composition_raw":
+        return "Device BIA JSON (measured inputs and provenance)"
     if field == "subject_code":
         return "Боланинг доимий коди"
     report_header = get_research_header("uz", field)
@@ -594,6 +624,9 @@ def research_record_to_dict(
         column.name: getattr(record, column.name)
         for column in ResearchRecord.__table__.columns
     }
+
+    payload["morphology_indices"] = record.morphology_indices or legacy_unavailable()
+    payload.update(export_values(payload["morphology_indices"]))
 
     # Maxfiylik faqat markaziy role sozlamasi orqali qo'llanadi.
     payload = redact_research_child_payload(
@@ -675,9 +708,9 @@ def _research_record_id_district(record: ResearchRecord, owner: User) -> Optiona
 
 
 def format_research_gender_for_xlsx(value, lang="uz") -> str:
-    gender = str(value or "").strip().lower()
-    is_male = gender in {"boy", "o'g'il", "ogil", "o'g'il bola", "ogil bola", "male", "erkak", "ўғил бола", "ўғил"}
-    is_female = gender in {"girl", "qiz", "qiz bola", "female", "ayol", "қиз бола", "қиз"}
+    gender = normalize_sex(value)
+    is_male = gender == "male"
+    is_female = gender == "female"
 
     if is_male:
         if lang == "tr":
@@ -731,10 +764,7 @@ RESEARCH_INDEX_EXPORT_FIELDS = [
     "centile",
     "corridor",
     "morphological_type",
-    "hmai",
-    "mii",
-    "adi",
-    "mcri",
+    *MORPHOLOGY_EXPORT_KEYS,
 ]
 
 RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS = [
@@ -832,10 +862,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Сентил интервали",
         "corridor": "Соғломлик йўлаги",
         "morphological_type": "Соматотип",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "ru": {
         "tvi": "ИМТ",
@@ -846,10 +872,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Центильный интервал",
         "corridor": "Коридор здоровья",
         "morphological_type": "Соматотип",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "en": {
         "tvi": "BMI",
@@ -860,10 +882,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Centile interval",
         "corridor": "Health corridor",
         "morphological_type": "Somatotype",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "kz": {
         "tvi": "ДСИ",
@@ -874,10 +892,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Центильдік интервал",
         "corridor": "Денсаулық дәлізі",
         "morphological_type": "Соматотип",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "tr": {
         "tvi": "BMI",
@@ -888,10 +902,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Persentil araligi",
         "corridor": "Saglik koridoru",
         "morphological_type": "Somatotip",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "tm": {
         "tvi": "BMI",
@@ -902,10 +912,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Persentil aralygy",
         "corridor": "Saglyk koridory",
         "morphological_type": "Somatotip",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
     "ky": {
         "tvi": "BMI",
@@ -916,10 +922,6 @@ RESEARCH_INDEX_EXPORT_LABELS = {
         "centile": "Центилдик интервал",
         "corridor": "Ден соолук коридору",
         "morphological_type": "Соматотип",
-        "hmai": "HMAI",
-        "mii": "MII",
-        "adi": "ADI",
-        "mcri": "MCRI",
     },
 }
 
@@ -1055,7 +1057,6 @@ RESEARCH_INDEX_EXPORT_LABELS["tg"] = {
     "centile": "Интервали сентилӣ",
     "corridor": "Коридори саломатӣ",
     "morphological_type": "Соматотип",
-    "mcri": "MCRI",
 }
 
 RESEARCH_CHILD_AGE_EXPORT_LABELS["tg"] = "Синну сол дар санаи муоина"
@@ -1079,7 +1080,7 @@ if "morphological_type" in RESEARCH_INDEX_VALUE_LABELS:
 
 
 def get_research_index_export_headers(lang: str):
-    labels = RESEARCH_INDEX_EXPORT_LABELS.get(lang, RESEARCH_INDEX_EXPORT_LABELS["uz"])
+    labels = {**RESEARCH_INDEX_EXPORT_LABELS.get(lang, RESEARCH_INDEX_EXPORT_LABELS["uz"]), **get_calculated_xlsx_headers(lang)}
     return [
         (labels.get(field, RESEARCH_INDEX_EXPORT_LABELS["uz"].get(field, field)), field)
         for field in RESEARCH_INDEX_EXPORT_FIELDS
@@ -1175,6 +1176,7 @@ RESEARCH_BASE_EXPORT_FIELDS = [
     "shoulder_circumference_rest",
     "shoulder_circumference_flexed",
     "forearm_length",
+    "arm_circumference_total",
     "hand_length",
     "dynamometry",
     "fat_triceps",
@@ -1185,13 +1187,119 @@ RESEARCH_BASE_EXPORT_FIELDS = [
 ]
 
 
-def get_research_xlsx_export_field_order() -> list[str]:
-    return (
-        RESEARCH_BASE_EXPORT_FIELDS
-        + [field for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS if field != "tbw_percent"]
-        + RESEARCH_INDEX_EXPORT_FIELDS
-        + ["tbw_percent"]
+# Calculated fields supported in addition to the original researcher indices.
+RESEARCH_ADMIN_CALCULATED_FIELDS = [
+    "shoulder_ratio", "thigh_ratio", "bmi_category", "ideal_weight",
+    "weight_diff", "weight_range", "ffm", "phase_angle",
+    "segmental_lean_mass", "segmental_fat_mass", "bmr",
+]
+
+
+def get_research_admin_calculated_headers(lang):
+    labels = get_calculated_xlsx_headers(lang)
+    return [(labels[field], field) for field in RESEARCH_ADMIN_CALCULATED_FIELDS]
+
+
+def research_bia_raw(record):
+    raw = dict(getattr(record, "body_composition_raw", None) or {})
+    if raw.get("ffm_measured_kg") is None:
+        raw["ffm_measured_kg"] = getattr(record, "ffm_measured_kg", None)
+    return raw
+
+
+def build_research_admin_calculated_values(record, composition, *, age_months, bmi, lang, all_settings=None):
+    """Use admin's weight, BMR, phase and segment calculation services."""
+    height = float(record.chest_standing_height)
+    weight = float(record.weight)
+    # Admin's BMR/phase/segment fallbacks use completed months (v6 separately
+    # retains the fractional age including days).
+    composition_age_months = int(age_months) if age_months is not None else None
+    raw_bia = research_bia_raw(record)
+    measured_ffm = raw_bia.get("ffm_measured_kg")
+    canonical = calculate_body_composition(
+        weight_kg=weight, raw=raw_bia,
+        sex=record.gender, age_months=composition_age_months,
     )
+    ffm_metric = canonical["ffm_kg"]
+    ffm = ffm_metric.get("used_value")
+    if ffm is None and ffm_metric.get("status") != "invalid":
+        ffm = composition.get("ffm")
+    if measured_ffm is not None and (
+        not math.isfinite(float(measured_ffm)) or not 0 < measured_ffm < weight
+    ):
+        ffm = None
+    phase = estimate_phase_angle_from_anthropometry(
+        age_months=composition_age_months, sex=record.gender, bmi=bmi,
+    )
+    segments = estimate_segmental_composition(
+        ffm_kg=ffm, fat_mass_kg=composition.get("fm"),
+        age_months=composition_age_months, sex=record.gender,
+    )
+    measured_phase = canonical["phase_angle_deg"]
+    if measured_phase.get("value") is not None:
+        phase = measured_phase["value"] if measured_phase.get("status") != "invalid" else None
+    for field in ("segmental_lean_mass", "segmental_fat_mass"):
+        if raw_bia.get(field) is not None:
+            segments[field] = canonical[field]
+    from services.ky_localization import report_text
+
+    def segment_text(segment):
+        if not segment:
+            return None
+        labels = {"right_arm": "Right Arm", "left_arm": "Left Arm", "trunk": "Trunk",
+                  "right_leg": "Right Leg", "left_leg": "Left Leg"}
+        if lang == "uz":
+            labels = dict(zip(labels, ("Ўнг қўл", "Чап қўл", "Тана", "Ўнг оёқ", "Чап оёқ"), strict=False))
+        unit = "кг" if lang == "uz" else "kg"
+        return ", ".join(f"{labels[key]}: {segment[key]} {unit}" for key in labels if segment.get(key) is not None)
+
+    values = {
+        "shoulder_ratio": round(float(getattr(record, "shoulder_width", None) or 0) / height * 100, 1),
+        "thigh_ratio": round(float(getattr(record, "thigh_circumference", None) or 0) / height * 100, 1),
+        "ffm": ffm, "phase_angle": phase,
+        "segmental_lean_mass": segment_text(segments.get("segmental_lean_mass")),
+        "segmental_fat_mass": segment_text(segments.get("segmental_fat_mass")),
+        "bmr": canonical["bmr_kcal_day"].get("value"),
+    }
+    if age_months is not None:
+        # Normalize the research form's boy/girl values for admin's weight rules.
+        sex = normalize_sex(record.gender)
+        gender = "ayol" if sex == "female" else "erkak"
+        summary = calculate_weight_summary(
+            age=int(age_months // 12), gender=gender, height=height, weight=weight,
+            bmi=bmi, z_bmi=composition.get("z_bmi", 0), lang=lang, all_settings=all_settings,
+        )
+        weight_range = summary.pop("ideal_weight_range")
+        summary["weight_range"] = f"{weight_range['min']}-{weight_range['max']}"
+        category = report_text(summary["bmi_category"], lang)
+        summary["bmi_category"] = lat2cyr(category) if lang == "uz" else category
+        values.update(summary)
+    return values
+
+
+def get_research_calculated_export_fields() -> list[str]:
+    """Return the shared report layout, independent of calculation order."""
+    return list(RESEARCH_XLSX_CALCULATED_COLUMN_KEYS)
+
+
+def get_research_calculated_export_headers(lang):
+    labels = {
+        field: label
+        for label, field in (
+            get_research_index_export_headers(lang)
+            + get_research_bioimpedance_export_headers(lang)
+            + get_research_admin_calculated_headers(lang)
+        )
+    }
+    labels.update({
+        RESEARCH_XLSX_FIELD_ALIASES.get(field, field): label
+        for field, label in get_calculated_xlsx_headers(lang).items()
+    })
+    return [(labels[field], field) for field in get_research_calculated_export_fields()]
+
+
+def get_research_xlsx_export_field_order() -> list[str]:
+    return RESEARCH_BASE_EXPORT_FIELDS + get_research_calculated_export_fields()
 
 
 def normalize_export_lang(lang: Optional[str]) -> str:
@@ -1317,21 +1425,37 @@ def _calculate_research_age(record: ResearchRecord) -> Optional[int]:
     return parts[0]
 
 
+def calculate_research_morphology(record):
+    parts = _calculate_research_age_parts(record) if record.examination_date and record.birth_date else None
+    age = sum(v * scale for v, scale in zip(parts, (12, 1, 1 / 30.4375), strict=True)) if parts else None
+    return morphology_from_measurements(
+        age_months=age, sex=record.gender, height_cm=record.chest_standing_height,
+        measurements={key: getattr(record, key, None) for key in (
+            "shoulder_length", "forearm_length", "thigh_length", "calf_length")},
+        bia=getattr(record, "body_composition_raw", None), region=record.settlement,
+    )
+
+
 def build_research_index_export_values(
-    record: ResearchRecord, lang: str = "uz"
+    record: ResearchRecord, lang: str = "uz", *, estimate_missing_ffm: bool = False,
+    all_settings: Optional[dict] = None,
 ) -> dict:
+    """Calculate export values; XLSX may use the same FFM estimate as admin."""
     height = float(record.chest_standing_height or 0)
     weight = float(record.weight or 0)
+    morphology = getattr(record, "morphology_indices", None) or legacy_unavailable()
     empty_values = dict.fromkeys(
         RESEARCH_INDEX_EXPORT_FIELDS + RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS
+        + RESEARCH_ADMIN_CALCULATED_FIELDS
     )
+    empty_values.update(export_values(morphology))
     if height <= 0 or weight <= 0:
         return empty_values
 
     # BMI/TVI does not depend on age and must still be exported when dates are
     # incomplete. Previously the early age check blanked this column together
     # with every calculated index.
-    tvi = round(weight / ((height / 100) ** 2), 2)
+    tvi = round(weight / ((height / 100) ** 2), 1 if estimate_missing_ffm else 2)
     empty_values["tvi"] = tvi
 
     manual_data = {
@@ -1343,7 +1467,7 @@ def build_research_index_export_values(
         "thigh_circumference": getattr(record, "thigh_circumference", None),
         "calf_circumference": getattr(record, "calf_circumference", None),
         "upper_arm_circ_cm": getattr(record, "arm_circumference_total", None),
-        "ffm_kg": getattr(record, "ffm_measured_kg", None),
+        "ffm_kg": research_bia_raw(record).get("ffm_measured_kg"),
         "region": record.settlement or record.birth_place,
         "address": record.settlement or record.birth_place,
     }
@@ -1368,8 +1492,16 @@ def build_research_index_export_values(
 
     age = _calculate_research_age(record)
     if age is None:
+        empty_values.update(build_research_admin_calculated_values(
+            record, composition, age_months=None, bmi=tvi, lang=normalize_export_lang(lang),
+            all_settings=all_settings,
+        ))
         return empty_values
 
+    age_months = sum(
+        value * scale
+        for value, scale in zip(_calculate_research_age_parts(record), (12, 1, 1 / 30.4375), strict=False)
+    )
     detailed = calculate_detailed_indices(
         age,
         record.gender or "",
@@ -1378,7 +1510,8 @@ def build_research_index_export_values(
         tvi,
         manual_data,
         lang=normalize_export_lang(lang),
-        age_months=sum(v * scale for v, scale in zip(_calculate_research_age_parts(record), (12, 1, 1 / 30.4375))),
+        age_months=age_months,
+        all_settings=all_settings,
     )
     centile = detailed.get("centile")
     morph_type_key = detailed.get("morphological_type_key")
@@ -1390,6 +1523,7 @@ def build_research_index_export_values(
         "bone_mass": detailed.get("bone_mass"),
         "acm_percent": detailed.get("acm_percent"),
         "visceral_fat": detailed.get("visceral_fat"),
+        **export_values(morphology),
         "tvi": tvi,
         "z_h": detailed.get("z_h"),
         "z_w": detailed.get("z_w"),
@@ -1402,10 +1536,10 @@ def build_research_index_export_values(
         "morphological_type": get_research_index_value_label(
             "morphological_type", morph_type_key, normalize_export_lang(lang)
         ),
-        "hmai": detailed.get("hmai"),
-        "mii": detailed.get("mii"),
-        "adi": detailed.get("adi"),
-        "mcri": detailed.get("mcri"),
+        **build_research_admin_calculated_values(
+            record, detailed, age_months=age_months, bmi=tvi, lang=normalize_export_lang(lang),
+            all_settings=all_settings,
+        ),
     }
 
 
@@ -1610,8 +1744,8 @@ def get_current_researcher_or_superadmin(
     # 2. JWT Decode
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
+        subject = payload.get("sub")
+        if subject is None:
             raise HTTPException(
                 status_code=401, detail="Could not validate credentials"
             )
@@ -1619,7 +1753,8 @@ def get_current_researcher_or_superadmin(
         raise HTTPException(status_code=401, detail="Could not validate credentials")
 
     # 3. Userni topish
-    user = db.query(User).filter(User.email == email).first()
+    # Login issues user:<id> subjects; legacy email subjects remain valid too.
+    user = _find_token_user(db, subject)
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     if getattr(user, "is_deleted", 0) == 1:
@@ -1928,6 +2063,7 @@ def export_research_xlsx(
             "shoulder_circumference_flexed",
         ),
         (get_research_header(export_lang, "forearm_length"), "forearm_length"),
+        (get_research_header(export_lang, "arm_circumference_total"), "arm_circumference_total"),
         (get_research_header(export_lang, "hand_length"), "hand_length"),
         (get_research_header(export_lang, "dynamometry"), "dynamometry"),
         # Толщина подкожно-жировой клетчатки
@@ -1947,10 +2083,7 @@ def export_research_xlsx(
             (get_research_header(export_lang, "created_by_email"), "created_by_email"),
         )
 
-    bioimpedance_headers = get_research_bioimpedance_export_headers(export_lang)
-    headers_map.extend(item for item in bioimpedance_headers if item[1] != "tbw_percent")
-    headers_map.extend(get_research_index_export_headers(export_lang))
-    headers_map.extend(item for item in bioimpedance_headers if item[1] == "tbw_percent")
+    headers_map.extend(get_research_calculated_export_headers(export_lang))
     if get_child_privacy_enabled(db, current_user):
         headers_map = [
             item for item in headers_map if item[1] not in CHILD_PII_EXPORT_FIELDS
@@ -1976,23 +2109,17 @@ def export_research_xlsx(
     # Writing headers
     for col_num, (header_text, _) in enumerate(headers_map, 1):
         cell = ws.cell(row=1, column=col_num, value=header_text)
-        if headers_map[col_num - 1][1] == "tbw_percent":
-            cell.comment = Comment(
-                "TBW is estimated using the sex-, height- and weight-based "
-                "Mellits-Cheek equations. "
-                "TBW (%) = TBW (litres) / weight (kg) * 100. "
-                "No validated Uzbekistan region/district correction is applied. "
-                "Reference: https://discovery.ucl.ac.uk/id/eprint/15090/1/15090.pdf",
-                "MorphoCheck",
-            )
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = center_align
         cell.border = border
 
+    all_settings = clinical_service.get_all_settings(db)
     # Writing data
     for row_num, record in enumerate(records, 2):
-        index_values = build_research_index_export_values(record, export_lang)
+        index_values = build_research_index_export_values(
+            record, export_lang, estimate_missing_ffm=True, all_settings=all_settings
+        )
         for col_num, (_, field_name) in enumerate(headers_map, 1):
             if field_name == "created_by_name":
                 val = record.created_by.name if record.created_by else None
@@ -2032,6 +2159,8 @@ def export_research_xlsx(
                 display_val = val
 
             cell = ws.cell(row=row_num, column=col_num, value=display_val)
+            if field_name in {"suyomi", "smmi"}:
+                cell.number_format = "0.000"
             cell.alignment = left_align
             cell.border = border
 
@@ -2061,9 +2190,14 @@ def export_research_xlsx(
     metadata.append(["Population", "Accessible non-deleted research records after filters"])
     metadata.append(["Raw units", "Lengths/circumferences: cm; weight: kg; skinfolds: mm"])
     metadata.append(["BMI formula", "weight_kg / (height_cm / 100)^2"])
-    metadata.append(["Index reference version", "DSC_2038_HMAI_MII_ADI_MCRI_v6"])
-    metadata.append(["Index age scope (months)", "30-90; outside scope indices are blank"])
-    metadata.append(["Index status", "Research composite; not clinically validated; MII/MCRI require measured FFM"])
+    metadata.append(["Index model version", MODEL_VERSION])
+    metadata.append(["Index reference version", REFERENCE_VERSION])
+    metadata.append(["Index reference digest", REFERENCE_SHA256])
+    metadata.append(["Index reference status", REFERENCE["status"]])
+    metadata.append(["Index age scope (months)", "36-80 completed months; BIA height >=95 cm"])
+    metadata.append(["Index status", "Signed descriptive research contrasts; author release pending"])
+    metadata.append(["Index FFM rule", "Measured/device-derived FFM and segmental lean only; device, method and date required. No imputation."])
+    metadata.append(["Body composition estimates", "Unmeasured FFM/body composition, Phase Angle and segmental masses are anthropometric estimates; BMR is calculated. See Value sources."])
     metadata.append(["Provenance version", PROVENANCE_VERSION])
     metadata.append(["Chart reference", "WHO-2007-expanded-z-tables; WFA 61-120 months; HFA/BFA 61-228 months"])
     for key, value in {"search": search, "full_name": full_name, "school_name": school_name, "settlement": settlement, "feeding_type": feeding_type, "parents_marriage": parents_marriage, "weight_min": weight_min, "weight_max": weight_max, "height_min": height_min, "height_max": height_max, "researcher_id": researcher_id, "date_from": date_from, "date_to": date_to, "gender": gender, "age_min": age_min, "age_max": age_max}.items():
@@ -2079,14 +2213,28 @@ def export_research_xlsx(
         numeric_values = {column.name: getattr(record, column.name) for column in ResearchRecord.__table__.columns}
         for field in input_sources(record, numeric_values, "unknown"):
             origins.append([record.id_code or record.id, field, (record.measurement_sources or {}).get(field, "unknown")])
-        computed = build_research_index_export_values(record, export_lang)
+        computed = build_research_index_export_values(
+            record, export_lang, estimate_missing_ffm=True, all_settings=all_settings
+        )
         for field, value in computed.items():
             if value is not None:
-                origins.append([record.id_code or record.id, field, "estimated" if field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS else "calculated"])
+                estimated = field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS or field in {
+                    "phase_angle", "segmental_lean_mass", "segmental_fat_mass", "bmr"
+                } or (field == "ffm" and record.ffm_measured_kg is None)
+                source = "estimated" if estimated else "calculated"
+                raw_bia = research_bia_raw(record)
+                if field == "ffm" and raw_bia.get("ffm_measured_kg") is not None:
+                    source = "measured"
+                if field in {"segmental_lean_mass", "segmental_fat_mass"} and raw_bia.get(field) is not None:
+                    source = raw_bia.get("source") or "measured"
+                if field == "phase_angle" and raw_bia.get("phase_angle_deg") is not None:
+                    source = raw_bia.get("source") or "measured"
+                origins.append([record.id_code or record.id, field, source])
     origins.column_dimensions["A"].width = 22
     origins.column_dimensions["B"].width = 40
     origins.column_dimensions["C"].width = 18
     buf = io.BytesIO()
+    force_workbook_strings(wb)
     wb.save(buf)
     buf.seek(0)
 
@@ -2139,6 +2287,9 @@ def coerce_import_value(field: str, value):
     value = clean_import_value(value)
     if value is None:
         return None
+    if field == "body_composition_raw":
+        from services.bia_import import parse_bia_import
+        return parse_bia_import(value)
     if field == "subject_code":
         code = str(value).strip()
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", code):
@@ -2197,14 +2348,24 @@ def map_import_headers(headers: List[str], privacy_enabled: bool = False) -> dic
         for field, label in RESEARCH_TEMPLATE_LABELS.items()
         if field in field_set
     }
+    # Keep reports/templates downloaded before the clearer limb labels usable.
+    label_aliases.update({
+        normalize_import_header("Пастки оёқ-қўл (см)"): "lower_leg_total",
+        normalize_import_header("Пастки оёқ-қўл узунлиги (см)"): "lower_leg_length",
+        normalize_import_header("Қўл айланаси (см)"): "arm_circumference_total",
+        normalize_import_header("Болдир баландлиги (см)"): "tibiale_height",
+    })
     label_aliases.update(
         {
             normalize_import_header(get_research_template_header(field)): field
-            for field in field_set
+            for field in get_research_import_fields()
         }
     )
     mapped = {}
     known_count = 0
+    calf_header = normalize_import_header("Болдир узунлиги (см)")
+    calf_header_count = sum(normalize_import_header(header) == calf_header for header in headers)
+    calf_header_occurrence = 0
     for index, header in enumerate(headers):
         raw = str(header or "").strip()
         normalized = normalize_import_header(raw)
@@ -2216,6 +2377,11 @@ def map_import_headers(headers: List[str], privacy_enabled: bool = False) -> dic
             field = RESEARCH_IMPORT_ALIASES[normalized]
         elif normalized in label_aliases:
             field = label_aliases[normalized]
+        # The requested label is shared by two existing measurements. Preserve
+        # their report/template order when importing both identically named columns.
+        if normalized == calf_header and calf_header_count == 2:
+            field = ("tibiale_height", "calf_length")[calf_header_occurrence]
+            calf_header_occurrence += 1
         if field and field in field_set:
             mapped[index] = field
             known_count += 1
@@ -2370,6 +2536,7 @@ def download_research_import_template(
     wb = build_research_import_template_workbook(privacy_enabled)
 
     buf = io.BytesIO()
+    force_workbook_strings(wb)
     wb.save(buf)
     buf.seek(0)
     filename = "research_import_template.xlsx"
@@ -2408,15 +2575,13 @@ async def import_research_xlsx(
             raise HTTPException(status_code=404, detail="Researcher topilmadi")
 
     try:
-        contents = await file.read()
-        if len(contents) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="Fayl hajmi 10 MB dan oshmasligi kerak")
-        if not contents:
-            raise HTTPException(status_code=400, detail="Bo'sh fayl yuklanmaydi")
+        contents = await read_excel_upload(file)
         wb = await asyncio.to_thread(
             load_workbook, io.BytesIO(contents), data_only=True
         )
         ws = wb.active
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=400, detail=f"Excel fayl o'qilmadi: {exc}"
@@ -2465,6 +2630,7 @@ async def import_research_xlsx(
 
         record = ResearchRecord(**payload)
         record.measurement_sources = input_sources(record, payload, "imported")
+        record.morphology_indices = calculate_research_morphology(record)
         record.created_by_id = target_user.id
 
         from services.analyze_service import generate_region_based_id
@@ -2691,7 +2857,7 @@ def list_research_records(
     ]
     if include_export_values:
         export_lang = normalize_export_lang(lang)
-        for item, record in zip(items, records):
+        for item, record in zip(items, records, strict=False):
             item.update(build_research_index_export_values(record, export_lang))
     if paginated:
         return {"items": items, "total": int(total)}
@@ -2776,6 +2942,7 @@ def export_dataset_for_analysis(
 
         dataset_row = {
             "id": r.id_code or r.id,
+            **export_values(r.morphology_indices or legacy_unavailable()),
             "full_name": r.full_name,
             "age_years": age,
             "age_group": calculate_research_age_group(r),
@@ -2973,6 +3140,7 @@ def create_research_record(
     record = ResearchRecord(**payload.model_dump(exclude_unset=True))
     record.measurement_sources = input_sources(record, payload.model_dump(exclude_unset=True), "measured")
     record.created_by_id = current_user.id
+    record.morphology_indices = calculate_research_morphology(record)
     if record.consent_confirmed and not record.consent_confirmed_at:
         record.consent_confirmed_at = datetime.utcnow()
 
@@ -3063,7 +3231,7 @@ def get_research_timeline(
         "subject_code": anchor.subject_code,
         "total": total,
         "truncated": total > len(records),
-        "visits": [{"id": record.id, "date": record.examination_date, "height": record.chest_standing_height, "weight": record.weight} for record in records],
+        "visits": [{"id": record.id, "date": record.examination_date, "height": record.chest_standing_height, "weight": record.weight, "morphology_indices": record.morphology_indices or legacy_unavailable()} for record in records],
     }
 
 
@@ -3092,6 +3260,7 @@ def update_research_record(
         ):
             continue
         setattr(record, field, value)
+    record.morphology_indices = calculate_research_morphology(record)
     if record.consent_confirmed and not record.consent_confirmed_at:
         record.consent_confirmed_at = datetime.utcnow()
     db.commit()

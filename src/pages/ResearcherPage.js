@@ -1,3 +1,5 @@
+import MeasuredBIAFields from '../components/MeasuredBIAFields';
+import MorphologyIndicesPanel from '../components/MorphologyIndicesPanel';
 import React, {
   useState,
   useEffect,
@@ -523,7 +525,27 @@ const EditModal = ({ record, open, onClose, onSaved }) => {
         deleted_at,
         ...payload
       } = form;
-      await ResearchApi.update(id, payload);
+      const readOnly = new Set([
+        'morphology_indices',
+        'measurement_sources',
+        'created_by_name',
+        'created_by_email',
+        'created_by_role',
+        'deleted_by_id',
+        'deleted_by_name',
+        'age_at_examination',
+        'age_at_examination_years',
+        'age_at_examination_months',
+        'age_at_examination_days',
+        'region',
+        'subject_history',
+      ]);
+      await ResearchApi.update(
+        id,
+        Object.fromEntries(
+          Object.entries(payload).filter(([key]) => !readOnly.has(key))
+        )
+      );
       toast.success(tr('savedToast'));
       onSaved();
       onClose();
@@ -807,6 +829,13 @@ const EditModal = ({ record, open, onClose, onSaved }) => {
             </Grid>
           ))}
         </Grid>
+        <MeasuredBIAFields
+          value={form.body_composition_raw || {}}
+          onChange={(body_composition_raw) =>
+            setForm((previous) => ({ ...previous, body_composition_raw }))
+          }
+        />
+        <MorphologyIndicesPanel data={record?.morphology_indices} />
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose}>{tr('cancel')}</Button>
@@ -1542,7 +1571,7 @@ const ResearchAnalytics = ({ data, isDark }) => {
               px: 5,
               py: 2,
               fontWeight: 800,
-              background: 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+              background: 'var(--theme-gradient)',
             }}
           >
             {tr('datasetXlsx')}
@@ -2350,7 +2379,7 @@ const EnhancedResearchAnalytics = ({ data, isDark, isAssistant }) => {
               px: { xs: 3, sm: 8 },
               py: 2,
               fontWeight: 900,
-              background: 'linear-gradient(135deg, #059669 0%, #2563eb 100%)',
+              background: 'var(--theme-gradient)',
             }}
           >
             To'liq bazani eksport qilish
@@ -3180,8 +3209,7 @@ const ResearcherPage = () => {
                       sx={{
                         width: 50,
                         height: 50,
-                        background:
-                          'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+                        background: 'var(--theme-gradient)',
                         fontSize: 20,
                         fontWeight: 900,
                         boxShadow: '0 4px 12px rgba(15,118,110,0.24)',

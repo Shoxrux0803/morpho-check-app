@@ -166,7 +166,7 @@ export default function AuthorPage() {
   };
 
   const gradientText = {
-    background: `linear-gradient(to right, ${theme.palette.primary.main}, #0891b2, #0f766e, #ca8a04, ${theme.palette.primary.main})`,
+    background: `linear-gradient(to right, ${theme.palette.primary.main}, var(--theme-secondary), var(--theme-primary), #ca8a04, ${theme.palette.primary.main})`,
     backgroundSize: '200% auto',
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',

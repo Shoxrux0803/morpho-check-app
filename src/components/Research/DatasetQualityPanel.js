@@ -4,8 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { reviewMeasurements } from '../../utils/measurementQuality';
 
 export default function DatasetQualityPanel({ rows }) {
-  const { lang } = useLanguage();
-  const en = lang === 'en';
+  const { t } = useLanguage();
   const quality = rows.map(reviewMeasurements);
   const missing = quality.filter((q) => q.missing.length).length;
   const flagged = quality.filter((q) => q.issues.length).length;
@@ -25,24 +24,24 @@ export default function DatasetQualityPanel({ rows }) {
     <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3 }}>
       <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
         <Typography variant="body2" fontWeight={650} sx={{ mr: 1 }}>
-          {en ? 'Data quality' : 'Ma’lumot sifati'}
+          {t('qualityTitle')}
         </Typography>
         <Chip
           size="small"
           variant="outlined"
-          label={`${en ? 'Missing measurements' : 'O‘lchov yetishmaydi'}: ${missing}`}
+          label={`${t('qualityMissing')}: ${missing}`}
         />
         <Chip
           size="small"
           variant="outlined"
           color={flagged ? 'warning' : 'default'}
-          label={`${en ? 'Review units / values' : 'Birlik / qiymat tekshiruvi'}: ${flagged}`}
+          label={`${t('qualityReview')}: ${flagged}`}
         />
         <Chip
           size="small"
           variant="outlined"
           color={repeats ? 'warning' : 'default'}
-          label={`${en ? 'Possible duplicates' : 'Ehtimoliy takrorlar'}: ${repeats}`}
+          label={`${t('qualityDuplicates')}: ${repeats}`}
         />
       </Stack>
       <Typography
@@ -50,15 +49,11 @@ export default function DatasetQualityPanel({ rows }) {
         color="text.secondary"
         sx={{ display: 'block', mt: 1 }}
       >
-        {en
-          ? `Checks cover the ${rows.length} loaded rows on this page. Missing height/weight and repeated child codes on the same date are counted.`
-          : `Tekshiruv shu sahifadagi ${rows.length} ta yuklangan yozuvga tegishli. Bo‘y/vazn yetishmasligi va bir sanada takrorlangan bola kodi hisoblanadi.`}
+        {t('qualityScope', { count: rows.length })}
       </Typography>
       {repeats > 0 && (
         <Alert severity="warning" sx={{ mt: 1 }}>
-          {en
-            ? 'Review repeated visits before merging records.'
-            : 'Yozuvlarni birlashtirishdan oldin takroriy tashriflarni tekshiring.'}
+          {t('qualityWarning')}
         </Alert>
       )}
     </Paper>

@@ -137,12 +137,26 @@ def get_bmi_distribution(
     if region:
         base = base.filter(PatientAnalysis.region == region)
 
-    rows = base.with_entities(PatientAnalysis.bmi, PatientAnalysis.age).all()
+    rows = base.with_entities(PatientAnalysis.bmi, PatientAnalysis.age, PatientAnalysis.z_score).all()
 
     categories = {"ozgin": 0, "normal": 0, "ortiqcha": 0, "semizlik": 0, "nomalum": 0}
-    for bmi, _age in rows:
+    for bmi, age, z_score in rows:
         if bmi is None:
             categories["nomalum"] += 1
+        elif age is None:
+            categories["nomalum"] += 1
+        elif age < 19:
+            # Match the age-aware category used by calculate_weight_summary.
+            if z_score is None:
+                categories["nomalum"] += 1
+            elif z_score < -1:
+                categories["ozgin"] += 1
+            elif z_score <= 1:
+                categories["normal"] += 1
+            elif z_score <= 2:
+                categories["ortiqcha"] += 1
+            else:
+                categories["semizlik"] += 1
         elif bmi < 18.5:
             categories["ozgin"] += 1
         elif bmi < 25:
@@ -174,12 +188,9 @@ def get_trend_data(
     ClickHouse mavjud bo'lsa — undan foydalanadi.
     Fallback — PostgreSQL.
     """
-    # ClickHouse urinish
-    ch = _try_clickhouse()
-    if ch is not None:
-        return _trend_from_clickhouse(ch, period, metric)
-
-    # PostgreSQL fallback
+    # The event stream is populated on creation only: edits, soft deletes and
+    # imports are not mirrored. Use the authoritative DB for accurate, scoped
+    # trends until complete change-data capture is implemented.
     return _trend_from_postgres(db, user, period, metric)
 
 
@@ -206,9 +217,14 @@ def _trend_from_postgres(
 
     base = base.filter(PatientAnalysis.created_at >= since)
 
+    bucket = (
+        func.strftime("%Y-%m-01" if trunc == "month" else "%Y-%m-%d", PatientAnalysis.created_at)
+        if db.get_bind().dialect.name == "sqlite"
+        else func.date_trunc(trunc, PatientAnalysis.created_at)
+    )
     rows = (
         base.with_entities(
-            func.date_trunc(trunc, PatientAnalysis.created_at).label("bucket"),
+            bucket.label("bucket"),
             func.count(PatientAnalysis.id).label("count"),
             func.avg(PatientAnalysis.bmi).label("avg_bmi"),
             func.avg(PatientAnalysis.age).label("avg_age"),

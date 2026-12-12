@@ -22,6 +22,7 @@ from services.body_composition_service import (
     estimate_segmental_composition,
 )
 from services.ky_localization import ky_text, report_text
+from services.morphology_indices import report_metadata, report_rows
 from utils.translit import lat2cyr
 
 __all__ = ["generate_docx_report"]
@@ -85,10 +86,6 @@ DOCX_LABELS = {
         "bmi_age_z": "ТВИ-ёш Z-score",
         "centile": "Центил интервали",
         "corridor": "Соғломлик йўлаги",
-        "hmai_label": "HMAI (мослашув)",
-        "mii_label": "MII (интеграция)",
-        "adi_label": "ADI (номутаносиблик)",
-        "mcri_label": "MCRI (Риск индекси)",
         "body_len_z": "Тана уз. Z-score",
         "section_4": "IV. Биоимпеданс таҳлили натижалари",
         "norm": "Меъёр",
@@ -178,10 +175,6 @@ DOCX_LABELS = {
         "bmi_age_z": "ИМТ-возраст Z-score",
         "centile": "Центильный интервал",
         "corridor": "Коридор здоровья",
-        "hmai_label": "HMAI (адаптация)",
-        "mii_label": "MII (интеграция)",
-        "adi_label": "ADI (диспропорция)",
-        "mcri_label": "MCRI (Риск индекс)",
         "body_len_z": "Длина тул. Z-score",
         "section_4": "IV. Результаты биоимпедансного анализа",
         "norm": "Норма",
@@ -271,10 +264,6 @@ DOCX_LABELS = {
         "bmi_age_z": "ИМБ-синну сол Z-score",
         "centile": "Интервали сентилӣ",
         "corridor": "Роҳрави саломатӣ",
-        "hmai_label": "HMAI (мутобиқшавӣ)",
-        "mii_label": "MII (интегратсия)",
-        "adi_label": "ADI (номутаносибӣ)",
-        "mcri_label": "MCRI (Индекси хавф)",
         "body_len_z": "Дарозии тана Z-score",
         "section_4": "IV. Натиҷаҳои таҳлили биоимпедансӣ",
         "norm": "Меъёр",
@@ -362,10 +351,6 @@ DOCX_LABELS = {
         "bmi_age_z": "BMI-for-age Z-score",
         "centile": "Centile Interval",
         "corridor": "Health Corridor",
-        "hmai_label": "HMAI (adaptation)",
-        "mii_label": "MII (integration)",
-        "adi_label": "ADI (disharmony)",
-        "mcri_label": "MCRI (Risk index)",
         "body_len_z": "Trunk-len. Z-score",
         "section_4": "IV. Bioimpedance Analysis Results",
         "norm": "Normal Range",
@@ -455,10 +440,6 @@ DOCX_LABELS = {
         "bmi_age_z": "ДМИ-жас Z-score",
         "centile": "Центильдік интервал",
         "corridor": "Денсаулық дәлізі",
-        "hmai_label": "HMAI (бейімделу)",
-        "mii_label": "MII (интеграция)",
-        "adi_label": "ADI (үйлесімсіздік)",
-        "mcri_label": "MCRI (Қауіп индексі)",
         "body_len_z": "Дене ұз. Z-score",
         "section_4": "IV. Биоимпеданс талдауының нәтижелері",
         "norm": "Норма",
@@ -712,9 +693,6 @@ DOCX_LABELS["ky"] = {
     "bmi_age_z": "BMI-жаш Z-score",
     "centile": "Центиль аралыгы",
     "corridor": "Ден соолук коридору",
-    "hmai_label": "HMAI (ыңгайлашуу)",
-    "adi_label": "ADI (дисбаланс)",
-    "mcri_label": "MCRI (коркунуч индекси)",
     "body_len_z": "Дене уз. Z-score",
     "section_4": "IV. Биоимпеданс талдоосунун жыйынтыктары",
     "norm": "Норма",
@@ -751,7 +729,6 @@ DOCX_LABELS["ky"] = {
     "no": "Катар №",
     "id_code": "ID код",
     "area_type": "Аймак түрү",
-    "mii_label": "MII (интеграция индекси)",
     "consultant": "Кеңешчи",
 }
 DOCX_LABELS["tg"] = {
@@ -809,10 +786,6 @@ DOCX_LABELS["tg"] = {
     "bmi_age_z": "BMI-синну сол Z-score",
     "centile": "Интервали сентилӣ",
     "corridor": "Коридори саломатӣ",
-    "hmai_label": "HMAI (мутобиқшавӣ)",
-    "mii_label": "MII (интегратсия)",
-    "adi_label": "ADI (номувофиқатӣ)",
-    "mcri_label": "MCRI (индекси хавф)",
     "body_len_z": "Дарозии бадан Z-score",
     "section_4": "IV. Натиҷаҳои таҳлили биоимпеданс",
     "norm": "Меъёр",
@@ -904,10 +877,6 @@ DOCX_LABELS["tr"] = {
     "bmi_age_z": "VKI-yas Z-skoru",
     "centile": "Santil araligi",
     "corridor": "Saglik koridoru",
-    "hmai_label": "HMAI (uyum)",
-    "mii_label": "MII (entegrasyon)",
-    "adi_label": "ADI (uyumsuzluk)",
-    "mcri_label": "MCRI (Risk indeksi)",
     "body_len_z": "Govde uzunlugu Z-skoru",
     "section_4": "IV. Bioempedans analiz sonuclari",
     "norm": "Normal aralik",
@@ -1381,10 +1350,6 @@ DOCX_LABELS["tm"] = {
     "bmi_age_z": "BMI-yas Z-score",
     "centile": "Sentil aralygy",
     "corridor": "Saglyk koridory",
-    "hmai_label": "HMAI (uygunlasma)",
-    "mii_label": "MII (integrasiya)",
-    "adi_label": "ADI (nomutanosiplik)",
-    "mcri_label": "MCRI (howp indeksi)",
     "body_len_z": "Beden uzynlygy Z-score",
     "section_4": "IV. Bioimpedans analiz netijeleri",
     "norm": "Kada",
@@ -1477,10 +1442,6 @@ DOCX_LABELS["tr"] = {
     "bmi_age_z": "BMI-yas Z-score",
     "centile": "Persentil araligi",
     "corridor": "Saglik koridoru",
-    "hmai_label": "HMAI (uyum)",
-    "mii_label": "MII (entegrasyon)",
-    "adi_label": "ADI (uyumsuzluk)",
-    "mcri_label": "MCRI (risk indeksi)",
     "body_len_z": "Vucut uzunlugu Z-score",
     "section_4": "IV. Bioimpedans analiz sonuclari",
     "norm": "Norm",
@@ -1811,18 +1772,6 @@ def generate_docx_file(raw_data: dict, lang: str = "uz") -> BytesIO:
         else ""
     )
 
-    hmai_val = format(detailed["hmai"], ".2f") if detailed.get("hmai") is not None else "?"
-    hmai_desc = LP(ky_text(detailed.get("hmai_desc", ""), lang))
-
-    mii_val = format(detailed["mii"], ".2f") if detailed.get("mii") is not None else "?"
-    mii_desc = LP(ky_text(detailed.get("mii_desc", ""), lang))
-
-    adi_val = format(detailed["adi"], ".2f") if detailed.get("adi") is not None else "?"
-    adi_desc = LP(ky_text(detailed.get("adi_desc", ""), lang))
-
-    mcri_val = format(detailed["mcri"], ".2f") if detailed.get("mcri") is not None else "?"
-    mcri_desc = LP(ky_text(detailed.get("mcri_desc", ""), lang))
-
     t3 = doc.add_table(rows=1, cols=4)
     t3.style = "Table Grid"
     _set_table_full_width(t3)
@@ -1847,18 +1796,22 @@ def generate_docx_file(raw_data: dict, lang: str = "uz") -> BytesIO:
         ),
         ("6", L("centile"), centil_str, _centile_eval(centil_str, lang)),
         ("7", L("corridor"), corridor, ""),
-        ("8", L("hmai_label"), f"{hmai_val}", hmai_desc),
-        ("9", L("mii_label"), f"{mii_val}", mii_desc),
-        ("10", L("adi_label"), f"{adi_val}", adi_desc),
-        ("11", L("mcri_label"), f"{mcri_val}", mcri_desc),
     ]
+
+    morphology = detailed.get("morphology_indices")
+    if morphology is not None:
+        for i, row in enumerate(report_rows(morphology, lang), start=8):
+            indices.append((str(i), *row))
+        for line in report_metadata(morphology, lang):
+            paragraph = doc.add_paragraph(line)
+            paragraph.paragraph_format.space_after = Pt(1)
+            paragraph.paragraph_format.space_before = Pt(0)
+            for run in paragraph.runs:
+                run.font.size = Pt(7)
+
 
     optional_index_keys = {
         L("body_len_z"): "z_body_length",
-        L("hmai_label"): "hmai",
-        L("mii_label"): "mii",
-        L("adi_label"): "adi",
-        L("mcri_label"): "mcri",
     }
     filtered_indices = []
     for row in indices:

@@ -8,6 +8,7 @@ from routers.research_router import (
     get_research_bioimpedance_export_headers,
     get_research_import_fields,
     get_research_import_headers,
+    get_research_xlsx_export_field_order,
     map_import_headers,
     research_record_to_dict,
 )
@@ -18,11 +19,39 @@ def test_import_template_uses_report_cyrillic_headers_without_internal_names():
     headers = get_research_import_headers()
 
     assert len(headers) == len(fields)
-    assert all(header != field for header, field in zip(headers, fields))
+    assert all(header != field for header, field in zip(headers, fields, strict=False))
     assert all("_" not in header for header in headers)
     assert headers[fields.index("full_name")] == "\u0424.\u0418.\u0428."
     assert headers[fields.index("weight")] == "\u0412\u0430\u0437\u043d (\u043a\u0433)"
     assert RESEARCH_TEMPLATE_EXCLUDED_FIELDS.isdisjoint(fields)
+
+
+def test_research_template_uses_clear_leg_labels_and_arm_column_order():
+    fields = get_research_import_fields()
+    headers = get_research_import_headers()
+    assert headers[fields.index("lower_leg_total")] == "Оёқнинг умумий узунлиги (см)"
+    assert headers[fields.index("lower_leg_length")] == "Оёқ узунлиги (см)"
+    assert headers[fields.index("arm_length")] == "Қўл узунлиги (см)"
+    assert headers[fields.index("arm_circumference_total")] == "Билак айланаси (см)"
+    assert headers[fields.index("tibiale_height")] == "Болдир узунлиги (см)"
+    for order in (fields, get_research_xlsx_export_field_order()):
+        index = order.index("forearm_length")
+        assert order[index + 1] == "arm_circumference_total"
+        assert order.count("arm_circumference_total") == 1
+
+
+def test_research_import_accepts_old_and_new_leg_labels_after_reordering():
+    headers = [
+        "Қўл айланаси (см)", "Пастки оёқ-қўл узунлиги (см)",
+        "Пастки оёқ-қўл (см)", "Билак узунлиги (см)",
+        "Оёқ узунлиги (см)", "Оёқнинг умумий узунлиги (см)",
+        "Болдир баландлиги (см)", "Болдир узунлиги (см)",
+    ]
+    assert map_import_headers(headers) == {
+        0: "arm_circumference_total", 1: "lower_leg_length", 2: "lower_leg_total",
+        3: "forearm_length", 4: "lower_leg_length", 5: "lower_leg_total",
+        6: "tibiale_height", 7: "calf_length",
+    }
 
 
 def test_generated_template_is_blank_and_maps_back_to_import_fields():

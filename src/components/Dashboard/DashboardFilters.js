@@ -280,17 +280,21 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
     });
   };
 
-  const activeCount = Object.values(filters || {}).filter(
-    (v) => v !== '' && v !== null && v !== undefined
+  const activeCount = Object.entries(safeFilters).filter(
+    ([key, value]) =>
+      value !== '' &&
+      value != null &&
+      String(value) !== String(DEFAULT_FILTERS[key])
   ).length;
 
   return (
-    <Box sx={{ mb: 4 }}>
+    <Box className="sa-filter-panel" sx={{ mb: 4 }}>
       <GlassPaper sx={{ p: { xs: 2, md: 3 } }}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          className="sa-filter-toolbar"
+          direction="row"
           justifyContent="space-between"
-          alignItems={{ xs: 'stretch', sm: 'center' }}
+          alignItems="center"
           spacing={2}
           mb={expanded ? 3 : 0}
         >
@@ -301,6 +305,7 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
             sx={{ minWidth: 0 }}
           >
             <Box
+              className="sa-filter-symbol"
               sx={{
                 p: 1.2,
                 borderRadius: 2,
@@ -331,6 +336,7 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
           </Stack>
 
           <Stack
+            className="sa-filter-actions"
             direction="row"
             spacing={1.5}
             alignItems="center"
@@ -349,6 +355,9 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
               />
             )}
             <IconButton
+              aria-label={t.title}
+              aria-expanded={expanded}
+              aria-controls="sa-dashboard-filters"
               onClick={() => setExpanded(!expanded)}
               sx={{
                 bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)',
@@ -360,10 +369,10 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
           </Stack>
         </Stack>
 
-        <Collapse in={expanded}>
+        <Collapse in={expanded} id="sa-dashboard-filters">
           <Grid container spacing={4}>
             {/* 1. Demografiya va Jins */}
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography
                 variant="subtitle2"
                 fontWeight={800}
@@ -440,7 +449,7 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
             </Grid>
 
             {/* 2. Yosh va Biometriya */}
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography
                 variant="subtitle2"
                 fontWeight={800}
@@ -547,7 +556,7 @@ const DashboardFilters = ({ filters, onFilterChange, onReset }) => {
             </Grid>
 
             {/* 3. Ilmiy Ko'rsatkichlar */}
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Typography
                 variant="subtitle2"
                 fontWeight={800}

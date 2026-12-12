@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
+  formatMorphologyValue,
+  morphologyText,
+} from '../../utils/morphologyIndices';
+import {
   Alert,
   Box,
   CircularProgress,
@@ -25,8 +29,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { ResearchApi } from '../../services/api';
 
 export default function ChildTimeline({ record }) {
-  const { lang } = useLanguage();
-  const en = lang === 'en';
+  const { t, lang } = useLanguage();
   const [state, setState] = useState({ loading: true });
   useEffect(() => {
     let active = true;
@@ -53,9 +56,7 @@ export default function ChildTimeline({ record }) {
   return (
     <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 3 }}>
       <Typography fontWeight={650} sx={{ mb: 1 }}>
-        {en
-          ? 'Child profile · repeat visits'
-          : 'Bolaning kartasi · takroriy tashriflar'}
+        {t('timelineTitle')}
       </Typography>
       {state.loading && <CircularProgress size={22} />}
       {state.error && <Alert severity="error">{state.error}</Alert>}
@@ -63,17 +64,11 @@ export default function ChildTimeline({ record }) {
         <>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {state.data.subject_code
-              ? `${state.data.subject_code} · ${state.data.total} ${en ? 'visits' : 'tashrif'}`
-              : en
-                ? 'No stable child code. Only this visit is shown; enter the same code on future visits to link them.'
-                : 'Doimiy kod yo‘q. Hozir faqat shu tashrif ko‘rsatiladi. Keyingi tashriflarda bir xil kod kiriting.'}
+              ? `${state.data.subject_code} · ${t('timelineVisits', { count: state.data.total })}`
+              : t('timelineNoCode')}
           </Typography>
           {state.data.truncated && (
-            <Alert severity="info">
-              {en
-                ? 'Showing the first 500 visits.'
-                : 'Birinchi 500 tashrif ko‘rsatilmoqda.'}
-            </Alert>
+            <Alert severity="info">{t('timelineTruncated')}</Alert>
           )}
           {chartData.length > 1 && (
             <Box sx={{ height: 220, mb: 2 }}>
@@ -93,7 +88,7 @@ export default function ChildTimeline({ record }) {
                   <Line
                     type="linear"
                     dataKey="height"
-                    name={en ? 'Height (cm)' : 'Bo‘y (sm)'}
+                    name={t('timelineHeight')}
                     stroke="#148578"
                     strokeWidth={2}
                     connectNulls={false}
@@ -107,10 +102,12 @@ export default function ChildTimeline({ record }) {
               <TableHead>
                 <TableRow>
                   {[
-                    en ? 'Date' : 'Sana',
-                    en ? 'Height (cm)' : 'Bo‘y (sm)',
-                    en ? 'Weight (kg)' : 'Vazn (kg)',
+                    t('timelineDate'),
+                    t('timelineHeight'),
+                    t('timelineWeight'),
                     'BMI (kg/m²)',
+                    morphologyText(lang).suyomi,
+                    morphologyText(lang).smmi,
                   ].map((v) => (
                     <TableCell key={v}>{v}</TableCell>
                   ))}
@@ -127,6 +124,16 @@ export default function ChildTimeline({ record }) {
                         ? (v.weight / (v.height / 100) ** 2).toFixed(1)
                         : '—'}
                     </TableCell>
+                    {['suyomi', 'smmi'].map((key) => (
+                      <TableCell
+                        key={key}
+                        title={v.morphology_indices?.reference_version || ''}
+                      >
+                        {formatMorphologyValue(
+                          v.morphology_indices?.[key]?.value
+                        )}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>

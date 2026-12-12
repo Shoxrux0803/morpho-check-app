@@ -77,6 +77,7 @@ class PatientAnalysis(Base):
     # compatibility and must never be overwritten with derived values.
     body_composition_raw = Column(JSON, nullable=True)
     body_composition_result = Column(JSON, nullable=True)
+    morphology_indices = Column(JSON, nullable=True)
 
     recommendations = Column(Text, nullable=False)
     ai_recommendations = Column(Text, nullable=True)
@@ -141,6 +142,8 @@ class ResearchRecord(Base):
     id_code = Column(String(50), nullable=True, index=True)
     subject_code = Column(String(80), nullable=True, index=True)
     measurement_sources = Column(JSON, nullable=True)
+    body_composition_raw = Column(JSON, nullable=True)
+    morphology_indices = Column(JSON, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     created_by = relationship("User", foreign_keys=[created_by_id])
     created_at = Column(DateTime, server_default=func.now(), index=True)

@@ -74,8 +74,10 @@ const getRoleDetails = (role) => {
   switch (role) {
     case 'superadmin':
       return {
-        icon: <Security sx={{ fontSize: 48, color: '#2563eb' }} />,
-        color: '#2563eb',
+        icon: (
+          <Security sx={{ fontSize: 48, color: 'var(--theme-secondary)' }} />
+        ),
+        color: 'var(--theme-secondary)',
         bg: 'rgba(37, 99, 235, 0.1)',
         langKey: 'superadmin',
       };
@@ -89,8 +91,12 @@ const getRoleDetails = (role) => {
     case 'admin':
     default:
       return {
-        icon: <AdminPanelSettings sx={{ fontSize: 48, color: '#0f766e' }} />,
-        color: '#0f766e',
+        icon: (
+          <AdminPanelSettings
+            sx={{ fontSize: 48, color: 'var(--theme-primary)' }}
+          />
+        ),
+        color: 'var(--theme-primary)',
         bg: 'rgba(15, 118, 110, 0.1)',
         langKey: 'admin',
       };
@@ -158,7 +164,7 @@ export default function WelcomeOverlay({ onComplete }) {
           width: '400px',
           height: '400px',
           borderRadius: '50%',
-          background: `radial-gradient(circle, ${roleInfo.color}15 0%, transparent 70%)`,
+          background: `radial-gradient(circle, color-mix(in srgb, ${roleInfo.color} 8.24%, transparent) 0%, transparent 70%)`,
           filter: 'blur(30px)',
           pointerEvents: 'none',
         }}
@@ -202,8 +208,8 @@ export default function WelcomeOverlay({ onComplete }) {
                 width: 96,
                 height: 96,
                 bgcolor: roleInfo.bg,
-                boxShadow: `0 8px 24px ${roleInfo.color}20`,
-                border: `2px solid ${roleInfo.color}30`,
+                boxShadow: `0 8px 24px color-mix(in srgb, ${roleInfo.color} 12.55%, transparent)`,
+                border: `2px solid color-mix(in srgb, ${roleInfo.color} 18.82%, transparent)`,
               }}
             >
               {roleInfo.icon}

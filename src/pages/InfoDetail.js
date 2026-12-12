@@ -29,9 +29,7 @@ import {
   LineChart,
   Microscope,
   Network,
-  ShieldCheck,
   Sparkles,
-  Target,
   TrendingUp,
   Zap,
 } from 'lucide-react';
@@ -39,7 +37,7 @@ import { useNavigate } from 'react-router-dom';
 import { useThemeMode } from '../providers/ThemeProviderMUI';
 import { useLanguage } from '../contexts/LanguageContext';
 import logo from '../assets/morphocheck-logo.svg';
-import { indexModelV6Info } from '../utils/indexModelV6Info';
+import { morphologyInfo, morphologyText } from '../utils/morphologyIndices';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -65,11 +63,9 @@ const somatoTypes = [
 ];
 
 const indexCards = [
-  { key: 'HMAI', icon: Gauge, color: '#0ea5e9' },
-  { key: 'MII', icon: Network, color: '#16a34a' },
-  { key: 'ADI', icon: Target, color: '#f97316' },
-  { key: 'MCRI', icon: ShieldCheck, color: '#dc2626' },
-].map((item) => ({ ...item, ...indexModelV6Info(item.key, 'uz') }));
+  { key: 'SUYOMI', icon: Gauge, color: '#0ea5e9' },
+  { key: 'SMMI', icon: Network, color: '#16a34a' },
+].map((item) => ({ ...item, ...morphologyInfo(item.key, 'uz') }));
 
 const clinicalLayers = [
   {
@@ -102,24 +98,20 @@ const infoCopy = {
   uz: {
     heroKicker: 'Ilmiy antropometriya, somatotip va raqamli risk tahlili',
     heroTitle: 'Morfofunksional tahlilning professional batafsil xaritasi',
-    heroDesc:
-      "Z-Score, Xit-Karter somatotipi, HMAI, MII, ADI va MCRI indekslari bitta konseptual modelga birlashadi: norma, uyg'unlik, moslashuv, nomutanosiblik va metabolik risk alohida emas, tizimli klinik profil sifatida baholanadi.",
+    heroDesc: morphologyText('en').note,
     compositeOverline: 'Kompozit profil',
     compositeTitle: 'Indekslar paneli',
     zScoreTitle: 'Z-Score tahlili',
     zScoreDesc:
       'Z-score bolani faqat "normal" yoki "normal emas" deb ajratmaydi. U o\'sish trayektoriyasidagi aniq masofani ko\'rsatadi, shuning uchun skrining, dinamik monitoring va xavf guruhlarini ajratishda asosiy ilmiy o\'lchov bo\'lib xizmat qiladi.',
-    zScoreNote:
-      "Z-score bolaning o'lchovi yosh va jins bo'yicha referens populyatsiyadan nechta standart og'ish uzoqlashganini ko'rsatadi. MorphoCheck bo'y, vazn va BMI signalini birgalikda o'qib, ADI va MCRI uchun klinik asos yaratadi.",
+    zScoreNote: 'WHO: HAZ / WAZ / BAZ. Age and sex reference.',
     somatoTitle: 'Xit-Karter somatotipi',
     somatoDesc:
       "Somatotip endomorfiya, mezomorfiya va ektomorfiya nisbatini ko'rsatadi. MorphoCheck bu uch komponentni tana tarkibi va Z-score bilan solishtirib, fenotipning klinik izohini aniqroq qiladi.",
     authorOverline: 'Muallif indekslari',
-    authorTitle:
-      "HMAI, MII, ADI va MCRI bo'yicha chuqurlashtirilgan ilmiy blok",
-    riskTitle: 'MorphoCheck Risk Score konsepsiyasi',
-    riskDesc:
-      "Platforma yakuniy talqinni bitta indeksga qamab qo'ymaydi. MCRI riskni oshiradi, ADI nomutanosiblikni kuchaytiradi, MII va HMAI esa uyg'unlik hamda adaptatsiya himoya omili sifatida qaraladi.",
+    authorTitle: 'SUYOMI / SMMI',
+    riskTitle: 'P10 / P50 / P90',
+    riskDesc: morphologyText('en').note,
     decisionTitle: 'Klinik qaror zanjiri',
     readyOverline: 'Tahlilga tayyor',
     readyTitle: 'Tahlilni amaliy natijaga aylantiring',
@@ -129,45 +121,38 @@ const infoCopy = {
     clinicalLayers,
     somatoTypes,
     flowNodes: [
-      { title: 'Antropometriya', desc: "bo'y, vazn, CI", color: '#0ea5e9' },
-      { title: 'BIA tarkib', desc: 'FM%, MM%', color: '#16a34a' },
-      { title: 'Muhit omili', desc: 'E, urban, altitude', color: '#8b5cf6' },
-      { title: 'Indekslar', desc: 'HMAI, MII, ADI, MCRI', color: '#f97316' },
-      { title: 'Xulosa', desc: 'profil, risk, tavsiya', color: '#dc2626' },
+      { title: 'LU / LL', desc: 'cm', color: '#0ea5e9' },
+      { title: 'FFM / Lean', desc: 'kg', color: '#16a34a' },
+      { title: 'SUYOMI / SMMI', desc: 'P10 / P50 / P90', color: '#8b5cf6' },
     ],
     riskFactors: [
-      ['MCRI yuqori', 'risk ortadi', '#dc2626'],
-      ['ADI yuqori', "disgarmoniya ko'payadi", '#f97316'],
-      ['MII yuqori', "uyg'unlik himoya qiladi", '#16a34a'],
-      ['HMAI yuqori', 'adaptatsiya kuchli', '#0ea5e9'],
+      ['SUYOMI', 'Z(Q) - Z(FFMI)', '#0ea5e9'],
+      ['SMMI', 'Z(RL) - Z(RM)', '#16a34a'],
     ],
     decisionSteps: [
       "O'lchovlar validatsiyasi va yosh-jins normasi bilan solishtirish",
       'Somatotip, tana tarkibi va Z-score kesishmasini aniqlash',
-      'HMAI/MII/ADI/MCRI orqali adaptiv, strukturaviy va risk profilini chiqarish',
+      morphologyText('en').note,
       "Skrining xulosasi, monitoring yo'nalishi va profilaktik tavsiyalarni shakllantirish",
     ],
   },
   ru: {
     heroKicker: 'Научная антропометрия, соматотип и цифровой анализ риска',
     heroTitle: 'Профессиональная подробная карта морфофункционального анализа',
-    heroDesc:
-      'Z-Score, соматотип Хит-Картера, индексы HMAI, MII, ADI и MCRI объединяются в единую концептуальную модель: норма, гармония, адаптация, дисбаланс и метаболический риск оцениваются как системный клинический профиль.',
+    heroDesc: morphologyText('en').note,
     compositeOverline: 'Композитный профиль',
     compositeTitle: 'Панель индексов',
     zScoreTitle: 'Анализ Z-Score',
     zScoreDesc:
       'Z-score не просто делит ребенка на норму и отклонение. Он показывает точную дистанцию от траектории роста и служит научной основой для скрининга, динамического мониторинга и выделения групп риска.',
-    zScoreNote:
-      'Z-score показывает, на сколько стандартных отклонений показатель ребенка отличается от референсной популяции по возрасту и полу. MorphoCheck совместно читает сигналы роста, веса и BMI, формируя клиническую основу для ADI и MCRI.',
+    zScoreNote: 'WHO: HAZ / WAZ / BAZ. Age and sex reference.',
     somatoTitle: 'Соматотип Хит-Картера',
     somatoDesc:
       'Соматотип показывает соотношение эндоморфии, мезоморфии и эктоморфии. MorphoCheck сопоставляет эти три компонента с составом тела и Z-score, уточняя клиническую интерпретацию фенотипа.',
     authorOverline: 'Авторские индексы',
-    authorTitle: 'Углубленный научный блок по HMAI, MII, ADI и MCRI',
-    riskTitle: 'Концепция MorphoCheck Risk Score',
-    riskDesc:
-      'Платформа не сводит итоговую интерпретацию к одному индексу. MCRI усиливает риск, ADI отражает дисбаланс, а MII и HMAI рассматриваются как защитные факторы гармонии и адаптации.',
+    authorTitle: 'SUYOMI / SMMI',
+    riskTitle: 'P10 / P50 / P90',
+    riskDesc: morphologyText('en').note,
     decisionTitle: 'Цепочка клинического решения',
     readyOverline: 'Готово к анализу',
     readyTitle: 'Превратите анализ в практический результат',
@@ -175,7 +160,7 @@ const infoCopy = {
       'MorphoCheck Pro превращает научные формулы в понятный, экспортируемый и отслеживаемый цифровой отчет для врача, исследователя и администратора.',
     indexCards: indexCards.map((item) => ({
       ...item,
-      ...indexModelV6Info(item.key, 'ru'),
+      ...morphologyInfo(item.key, 'ru'),
     })),
     clinicalLayers: [
       {
@@ -209,26 +194,18 @@ const infoCopy = {
       { label: 'Эктоморф', value: 54, color: '#0ea5e9' },
     ],
     flowNodes: [
-      { title: 'Антропометрия', desc: 'рост, вес, CI', color: '#0ea5e9' },
-      { title: 'Состав BIA', desc: 'FM%, MM%', color: '#16a34a' },
-      { title: 'Фактор среды', desc: 'E, urban, altitude', color: '#8b5cf6' },
-      { title: 'Индексы', desc: 'HMAI, MII, ADI, MCRI', color: '#f97316' },
-      {
-        title: 'Заключение',
-        desc: 'профиль, риск, рекомендация',
-        color: '#dc2626',
-      },
+      { title: 'LU / LL', desc: 'cm', color: '#0ea5e9' },
+      { title: 'FFM / Lean', desc: 'kg', color: '#16a34a' },
+      { title: 'SUYOMI / SMMI', desc: 'P10 / P50 / P90', color: '#8b5cf6' },
     ],
     riskFactors: [
-      ['Высокий MCRI', 'риск повышается', '#dc2626'],
-      ['Высокий ADI', 'дисгармония усиливается', '#f97316'],
-      ['Высокий MII', 'гармония защищает', '#16a34a'],
-      ['Высокий HMAI', 'адаптация сильная', '#0ea5e9'],
+      ['SUYOMI', 'Z(Q) - Z(FFMI)', '#0ea5e9'],
+      ['SMMI', 'Z(RL) - Z(RM)', '#16a34a'],
     ],
     decisionSteps: [
       'Валидация измерений и сравнение с возрастно-половыми нормами',
       'Определение пересечения соматотипа, состава тела и Z-score',
-      'Вывод адаптивного, структурного и риск-профиля через HMAI/MII/ADI/MCRI',
+      morphologyText('en').note,
       'Формирование скринингового вывода, направления мониторинга и профилактических рекомендаций',
     ],
   },
@@ -236,23 +213,20 @@ const infoCopy = {
     heroKicker:
       'Scientific anthropometry, somatotype, and digital risk analysis',
     heroTitle: 'A professional detailed map of morphofunctional analysis',
-    heroDesc:
-      'Z-Score, Heath-Carter somatotype, HMAI, MII, ADI, and MCRI indices are combined into one conceptual model: norm, harmony, adaptation, disharmony, and metabolic risk are evaluated as a system-level clinical profile.',
+    heroDesc: morphologyText('en').note,
     compositeOverline: 'Composite profile',
     compositeTitle: 'Index panel',
     zScoreTitle: 'Z-Score analysis',
     zScoreDesc:
       'Z-score does more than label a child as normal or abnormal. It shows the exact distance from the growth trajectory, making it a core scientific measure for screening, dynamic monitoring, and risk-group detection.',
-    zScoreNote:
-      "Z-score shows how many standard deviations a child's measurement differs from the age- and sex-specific reference population. MorphoCheck reads height, weight, and BMI signals together to build the clinical basis for ADI and MCRI.",
+    zScoreNote: 'WHO: HAZ / WAZ / BAZ. Age and sex reference.',
     somatoTitle: 'Heath-Carter somatotype',
     somatoDesc:
       'Somatotype shows the balance of endomorphy, mesomorphy, and ectomorphy. MorphoCheck compares these three components with body composition and Z-score to make the clinical interpretation of phenotype clearer.',
     authorOverline: 'Author indices',
-    authorTitle: 'Advanced scientific block for HMAI, MII, ADI, and MCRI',
-    riskTitle: 'MorphoCheck Risk Score concept',
-    riskDesc:
-      'The platform does not compress the final interpretation into a single index. MCRI increases risk, ADI strengthens the disharmony signal, while MII and HMAI are treated as protective factors of harmony and adaptation.',
+    authorTitle: 'SUYOMI / SMMI',
+    riskTitle: 'P10 / P50 / P90',
+    riskDesc: morphologyText('en').note,
     decisionTitle: 'Clinical decision chain',
     readyOverline: 'Ready for analysis',
     readyTitle: 'Turn analysis into a practical result',
@@ -260,7 +234,7 @@ const infoCopy = {
       'MorphoCheck Pro turns scientific formulas into a readable, exportable, and trackable digital report for physicians, researchers, and administrators.',
     indexCards: indexCards.map((item) => ({
       ...item,
-      ...indexModelV6Info(item.key, 'en'),
+      ...morphologyInfo(item.key, 'en'),
     })),
     clinicalLayers: [
       {
@@ -294,49 +268,38 @@ const infoCopy = {
       { label: 'Ectomorph', value: 54, color: '#0ea5e9' },
     ],
     flowNodes: [
-      { title: 'Anthropometry', desc: 'height, weight, CI', color: '#0ea5e9' },
-      { title: 'BIA composition', desc: 'FM%, MM%', color: '#16a34a' },
-      {
-        title: 'Environment factor',
-        desc: 'E, urban, altitude',
-        color: '#8b5cf6',
-      },
-      { title: 'Indices', desc: 'HMAI, MII, ADI, MCRI', color: '#f97316' },
-      { title: 'Conclusion', desc: 'profile, risk, advice', color: '#dc2626' },
+      { title: 'LU / LL', desc: 'cm', color: '#0ea5e9' },
+      { title: 'FFM / Lean', desc: 'kg', color: '#16a34a' },
+      { title: 'SUYOMI / SMMI', desc: 'P10 / P50 / P90', color: '#8b5cf6' },
     ],
     riskFactors: [
-      ['High MCRI', 'risk increases', '#dc2626'],
-      ['High ADI', 'disharmony increases', '#f97316'],
-      ['High MII', 'harmony is protective', '#16a34a'],
-      ['High HMAI', 'adaptation is strong', '#0ea5e9'],
+      ['SUYOMI', 'Z(Q) - Z(FFMI)', '#0ea5e9'],
+      ['SMMI', 'Z(RL) - Z(RM)', '#16a34a'],
     ],
     decisionSteps: [
       'Validate measurements and compare them with age-sex norms',
       'Identify the intersection of somatotype, body composition, and Z-score',
-      'Produce adaptive, structural, and risk profiles through HMAI/MII/ADI/MCRI',
+      morphologyText('en').note,
       'Generate screening conclusions, monitoring direction, and preventive recommendations',
     ],
   },
   kz: {
     heroKicker: 'Ғылыми антропометрия, соматотип және цифрлық қауіп талдауы',
     heroTitle: 'Морфофункционалдық талдаудың кәсіби толық картасы',
-    heroDesc:
-      'Z-Score, Хит-Картер соматотипі, HMAI, MII, ADI және MCRI индекстері бір тұжырымдамалық модельге бірігеді: норма, үйлесім, бейімделу, үйлесімсіздік және метаболикалық қауіп жүйелі клиникалық профиль ретінде бағаланады.',
+    heroDesc: morphologyText('en').note,
     compositeOverline: 'Композиттік профиль',
     compositeTitle: 'Индекстер панелі',
     zScoreTitle: 'Z-Score талдауы',
     zScoreDesc:
       'Z-score баланы тек норма немесе ауытқу деп бөлмейді. Ол өсу траекториясынан нақты қашықтықты көрсетеді, сондықтан скрининг, динамикалық мониторинг және қауіп топтарын анықтауда негізгі ғылыми өлшем болып табылады.',
-    zScoreNote:
-      'Z-score баланың көрсеткіші жас пен жыныс бойынша референстік популяциядан қанша стандартты ауытқуға алыстағанын көрсетеді. MorphoCheck бой, салмақ және BMI сигналдарын бірге оқып, ADI және MCRI үшін клиникалық негіз қалыптастырады.',
+    zScoreNote: 'WHO: HAZ / WAZ / BAZ. Age and sex reference.',
     somatoTitle: 'Хит-Картер соматотипі',
     somatoDesc:
       'Соматотип эндоморфия, мезоморфия және эктоморфия арақатынасын көрсетеді. MorphoCheck бұл үш компонентті дене құрамы және Z-score көрсеткішімен салыстырып, фенотиптің клиникалық түсіндірмесін нақтылайды.',
     authorOverline: 'Авторлық индекстер',
-    authorTitle: 'HMAI, MII, ADI және MCRI бойынша тереңдетілген ғылыми блок',
-    riskTitle: 'MorphoCheck Risk Score тұжырымдамасы',
-    riskDesc:
-      'Платформа қорытынды интерпретацияны бір ғана индекске байлап қоймайды. MCRI қауіпті арттырады, ADI үйлесімсіздікті күшейтеді, ал MII және HMAI үйлесім мен бейімделудің қорғаныс факторлары ретінде қаралады.',
+    authorTitle: 'SUYOMI / SMMI',
+    riskTitle: 'P10 / P50 / P90',
+    riskDesc: morphologyText('en').note,
     decisionTitle: 'Клиникалық шешім тізбегі',
     readyOverline: 'Талдауға дайын',
     readyTitle: 'Талдауды практикалық нәтижеге айналдырыңыз',
@@ -344,7 +307,7 @@ const infoCopy = {
       'MorphoCheck Pro ғылыми формулаларды дәрігер, зерттеуші және әкімші үшін оқуға жеңіл, экспортталатын және бақылауға болатын цифрлық есепке айналдырады.',
     indexCards: indexCards.map((item) => ({
       ...item,
-      ...indexModelV6Info(item.key, 'kz'),
+      ...morphologyInfo(item.key, 'kz'),
     })),
     clinicalLayers: [
       {
@@ -378,22 +341,18 @@ const infoCopy = {
       { label: 'Эктоморф', value: 54, color: '#0ea5e9' },
     ],
     flowNodes: [
-      { title: 'Антропометрия', desc: 'бой, салмақ, CI', color: '#0ea5e9' },
-      { title: 'BIA құрамы', desc: 'FM%, MM%', color: '#16a34a' },
-      { title: 'Орта факторы', desc: 'E, urban, altitude', color: '#8b5cf6' },
-      { title: 'Индекстер', desc: 'HMAI, MII, ADI, MCRI', color: '#f97316' },
-      { title: 'Қорытынды', desc: 'профиль, қауіп, ұсыныс', color: '#dc2626' },
+      { title: 'LU / LL', desc: 'cm', color: '#0ea5e9' },
+      { title: 'FFM / Lean', desc: 'kg', color: '#16a34a' },
+      { title: 'SUYOMI / SMMI', desc: 'P10 / P50 / P90', color: '#8b5cf6' },
     ],
     riskFactors: [
-      ['MCRI жоғары', 'қауіп артады', '#dc2626'],
-      ['ADI жоғары', 'үйлесімсіздік күшейеді', '#f97316'],
-      ['MII жоғары', 'үйлесім қорғайды', '#16a34a'],
-      ['HMAI жоғары', 'бейімделу күшті', '#0ea5e9'],
+      ['SUYOMI', 'Z(Q) - Z(FFMI)', '#0ea5e9'],
+      ['SMMI', 'Z(RL) - Z(RM)', '#16a34a'],
     ],
     decisionSteps: [
       'Өлшемдерді валидациялау және жас-жыныс нормаларымен салыстыру',
       'Соматотип, дене құрамы және Z-score қиылысын анықтау',
-      'HMAI/MII/ADI/MCRI арқылы бейімделу, құрылымдық және қауіп профильдерін шығару',
+      morphologyText('en').note,
       'Скрининг қорытындысын, мониторинг бағытын және профилактикалық ұсыныстарды қалыптастыру',
     ],
   },
@@ -403,23 +362,20 @@ infoCopy.tr = {
   ...infoCopy.en,
   heroKicker: 'Bilimsel antropometri, somatotip ve dijital risk analizi',
   heroTitle: 'Morfofonksiyonel analiz icin profesyonel ayrintili harita',
-  heroDesc:
-    'Z-Score, Heath-Carter somatotipi, HMAI, MII, ADI ve MCRI indeksleri tek bir kavramsal modelde birlesir: norm, uyum, adaptasyon, disharmoni ve metabolik risk sistem duzeyinde klinik profil olarak degerlendirilir.',
+  heroDesc: morphologyText('en').note,
   compositeOverline: 'Kompozit profil',
   compositeTitle: 'Indeks paneli',
   zScoreTitle: 'Z-Score analizi',
   zScoreDesc:
     'Z-score cocugu yalnizca normal veya anormal diye etiketlemez. Buyume egiliminden net uzakligi gosterir; bu nedenle tarama, dinamik izlem ve risk gruplarini ayirmada temel bilimsel olcuttur.',
-  zScoreNote:
-    'Z-score, cocugun olcumunun yas ve cinsiyete ozgu referans popullasyondan kac standart sapma farkli oldugunu gosterir. MorphoCheck boy, agirlik ve BMI sinyallerini birlikte okuyarak ADI ve MCRI icin klinik temel kurar.',
+  zScoreNote: 'WHO: HAZ / WAZ / BAZ. Age and sex reference.',
   somatoTitle: 'Heath-Carter somatotipi',
   somatoDesc:
     'Somatotip endomorfi, mezomorfi ve ektomorfi dengesini gosterir. MorphoCheck bu uc bileseni vucut kompozisyonu ve Z-score ile karsilastirarak fenotipin klinik yorumunu netlestirir.',
   authorOverline: 'Yazar indeksleri',
-  authorTitle: 'HMAI, MII, ADI ve MCRI icin gelismis bilimsel blok',
-  riskTitle: 'MorphoCheck Risk Score kavrami',
-  riskDesc:
-    'Platform nihai yorumu tek bir indekse sikistirmaz. MCRI riski artirir, ADI disharmoni sinyalini guclendirir; MII ve HMAI ise uyum ve adaptasyonun koruyucu faktorleri olarak ele alinir.',
+  authorTitle: 'SUYOMI / SMMI',
+  riskTitle: 'P10 / P50 / P90',
+  riskDesc: morphologyText('en').note,
   decisionTitle: 'Klinik karar zinciri',
   readyOverline: 'Analize hazir',
   readyTitle: 'Analizi pratik sonuca donusturun',
@@ -427,7 +383,7 @@ infoCopy.tr = {
     'MorphoCheck Pro bilimsel formulleri hekimler, arastirmacilar ve yoneticiler icin okunabilir, disa aktarilabilir ve izlenebilir dijital rapora donusturur.',
   indexCards: indexCards.map((item) => ({
     ...item,
-    ...indexModelV6Info(item.key, 'tr'),
+    ...morphologyInfo(item.key, 'tr'),
   })),
   clinicalLayers: [
     {
@@ -461,22 +417,18 @@ infoCopy.tr = {
     { label: 'Ektomorf', value: 54, color: '#0ea5e9' },
   ],
   flowNodes: [
-    { title: 'Antropometri', desc: 'boy, agirlik, CI', color: '#0ea5e9' },
-    { title: 'BIA kompozisyonu', desc: 'FM%, MM%', color: '#16a34a' },
-    { title: 'Cevre faktoru', desc: 'E, urban, rakim', color: '#8b5cf6' },
-    { title: 'Indeksler', desc: 'HMAI, MII, ADI, MCRI', color: '#f97316' },
-    { title: 'Sonuc', desc: 'profil, risk, oneri', color: '#dc2626' },
+    { title: 'LU / LL', desc: 'cm', color: '#0ea5e9' },
+    { title: 'FFM / Lean', desc: 'kg', color: '#16a34a' },
+    { title: 'SUYOMI / SMMI', desc: 'P10 / P50 / P90', color: '#8b5cf6' },
   ],
   riskFactors: [
-    ['Yuksek MCRI', 'risk artar', '#dc2626'],
-    ['Yuksek ADI', 'disharmoni artar', '#f97316'],
-    ['Yuksek MII', 'uyum koruyucudur', '#16a34a'],
-    ['Yuksek HMAI', 'adaptasyon gucludur', '#0ea5e9'],
+    ['SUYOMI', 'Z(Q) - Z(FFMI)', '#0ea5e9'],
+    ['SMMI', 'Z(RL) - Z(RM)', '#16a34a'],
   ],
   decisionSteps: [
     'Olcumleri dogrulama ve yas-cinsiyet normlariyla karsilastirma',
     'Somatotip, vucut kompozisyonu ve Z-score kesisimini belirleme',
-    'HMAI/MII/ADI/MCRI ile adaptif, yapisal ve risk profillerini cikarma',
+    morphologyText('en').note,
     'Tarama sonucu, izlem yonu ve koruyucu onerileri olusturma',
   ],
 };
@@ -665,73 +617,19 @@ function SomatoTriangle({ copy }) {
 }
 
 function IndexRadar() {
-  const theme = useTheme();
-  const points = [
-    { label: 'MII', x: 50, y: 12, value: 76 },
-    { label: 'HMAI', x: 88, y: 42, value: 68 },
-    { label: 'MCRI', x: 70, y: 86, value: 34 },
-    { label: 'ADI', x: 30, y: 86, value: 42 },
-    { label: 'Z', x: 12, y: 42, value: 72 },
-  ];
-  const polygon = points
-    .map((p) => {
-      const cx = 50 + ((p.x - 50) * p.value) / 100;
-      const cy = 50 + ((p.y - 50) * p.value) / 100;
-      return `${cx},${cy}`;
-    })
-    .join(' ');
-
+  const { lang } = useLanguage();
   return (
-    <Box sx={{ width: '100%', maxWidth: 360, mx: 'auto' }}>
-      <svg
-        viewBox="0 0 100 100"
-        width="100%"
-        role="img"
-        aria-label="MorphoCheck indeks radar diagrammasi"
-      >
-        {[20, 35, 50].map((r) => (
-          <circle
-            key={r}
-            cx="50"
-            cy="50"
-            r={r}
-            fill="none"
-            stroke={alpha(theme.palette.text.primary, 0.14)}
-            strokeWidth="0.7"
-          />
-        ))}
-        {points.map((p) => (
-          <g key={p.label}>
-            <line
-              x1="50"
-              y1="50"
-              x2={p.x}
-              y2={p.y}
-              stroke={alpha(theme.palette.text.primary, 0.14)}
-              strokeWidth="0.7"
-            />
-            <text
-              x={p.x}
-              y={p.y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="5"
-              fontWeight="800"
-              fill={theme.palette.text.secondary}
-            >
-              {p.label}
-            </text>
-          </g>
-        ))}
-        <polygon
-          points={polygon}
-          fill={alpha(theme.palette.primary.main, 0.24)}
-          stroke={theme.palette.primary.main}
-          strokeWidth="1.4"
-        />
-        <circle cx="50" cy="50" r="2" fill={theme.palette.primary.main} />
-      </svg>
-    </Box>
+    <Stack spacing={2} sx={{ p: 2 }}>
+      {['suyomi', 'smmi'].map((key) => (
+        <Box key={key}>
+          <Typography fontWeight={700}>{morphologyText(lang)[key]}</Typography>
+          <Typography variant="body2">
+            {morphologyInfo(key, lang).formula}
+          </Typography>
+        </Box>
+      ))}
+      <Typography variant="caption">P10 / P50 / P90</Typography>
+    </Stack>
   );
 }
 
@@ -963,9 +861,11 @@ export default function InfoDetail() {
   const baseCopy = infoCopy[lang] || infoCopy.uz;
   const copy = {
     ...baseCopy,
+    heroDesc: morphologyText(lang).note,
+    riskDesc: morphologyText(lang).note,
     indexCards: baseCopy.indexCards.map((item) => ({
       ...item,
-      ...indexModelV6Info(item.key, lang),
+      ...morphologyInfo(item.key, lang),
     })),
   };
 
@@ -1295,7 +1195,7 @@ export default function InfoDetail() {
                       overflowWrap: 'anywhere',
                     }}
                   >
-                    {indexModelV6Info('MCRI', lang).formula}
+                    {morphologyInfo('SMMI', lang).formula}
                   </Box>
                   <Grid container spacing={1.5} sx={{ mt: 2 }}>
                     {copy.riskFactors.map(([title, desc, color]) => (

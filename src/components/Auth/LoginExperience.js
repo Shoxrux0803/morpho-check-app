@@ -92,8 +92,8 @@ export default function LoginExperience({
             borderRadius: '50%',
             opacity: dark ? 0.16 : 0.25,
             background: i
-              ? 'linear-gradient(135deg,#38bdf8,#2563eb)'
-              : 'linear-gradient(135deg,#5eead4,#0f766e)',
+              ? 'linear-gradient(135deg,var(--theme-secondary),var(--theme-secondary))'
+              : 'linear-gradient(135deg,var(--theme-primary),var(--theme-primary))',
             top: i ? '68%' : '-12%',
             left: i ? '78%' : '-8%',
           }}
@@ -135,8 +135,7 @@ export default function LoginExperience({
                 p: 6,
                 color: '#fff',
                 overflow: 'hidden',
-                background:
-                  'linear-gradient(145deg,#063c46 0%,#0f766e 48%,#1767a8 100%)',
+                background: 'var(--theme-hero)',
               }}
             >
               <Box
@@ -155,8 +154,9 @@ export default function LoginExperience({
                     content: '""',
                     position: 'absolute',
                     borderRadius: '50%',
-                    background: '#5eead4',
-                    boxShadow: '0 0 24px #5eead4cc',
+                    background: 'var(--theme-primary)',
+                    boxShadow:
+                      '0 0 24px rgba(var(--theme-primary-rgb), 0.8000)',
                   },
                   '&::before': { width: 12, height: 12, top: 32, left: 72 },
                   '&::after': { width: 8, height: 8, bottom: 54, right: 38 },
@@ -193,7 +193,7 @@ export default function LoginExperience({
                 <Typography
                   variant="overline"
                   sx={{
-                    color: '#99f6e4',
+                    color: 'var(--theme-hero-accent)',
                     fontWeight: 800,
                     letterSpacing: '.18em',
                   }}
@@ -230,7 +230,9 @@ export default function LoginExperience({
                       border: '1px solid #ffffff1f',
                     }}
                   >
-                    <Icon sx={{ fontSize: 17, color: '#99f6e4' }} />
+                    <Icon
+                      sx={{ fontSize: 17, color: 'var(--theme-hero-accent)' }}
+                    />
                     <Typography variant="caption" fontWeight={700}>
                       {text}
                     </Typography>
@@ -377,9 +379,10 @@ export default function LoginExperience({
                       py: 1.55,
                       borderRadius: 3,
                       background:
-                        'linear-gradient(100deg,#0f766e,#167f9f,#2563eb)',
+                        'linear-gradient(100deg,var(--theme-primary),var(--theme-secondary),var(--theme-secondary))',
                       backgroundSize: '180%',
-                      boxShadow: '0 12px 28px #0f766e3d',
+                      boxShadow:
+                        '0 12px 28px rgba(var(--theme-primary-rgb), 0.2392)',
                       fontSize: '1rem',
                       fontWeight: 700,
                       transition: '.3s ease',

@@ -444,7 +444,7 @@ const AIAssistantWidget = () => {
     try {
       const canvas = await html2canvas(element, {
         scale: 2,
-        backgroundColor: isDark ? '#2d2d2d' : '#ffffff',
+        backgroundColor: 'var(--theme-bg-paper)',
         useCORS: true,
       });
       const imgData = canvas.toDataURL('image/png');
@@ -519,8 +519,8 @@ const AIAssistantWidget = () => {
           onClick={handleLauncherClick}
           sx={{
             boxShadow: isDark
-              ? '0 8px 40px rgba(13,71,161,0.7)'
-              : '0 8px 40px rgba(25,118,210,0.35)',
+              ? '0 8px 40px rgba(var(--theme-primary-rgb),0.7)'
+              : '0 8px 40px rgba(var(--theme-primary-rgb),0.35)',
             background: 'transparent',
             padding: 0,
             overflow: 'visible',
@@ -547,7 +547,8 @@ const AIAssistantWidget = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: 'linear-gradient(45deg, #1565c0, #1976d2)',
+                background:
+                  'linear-gradient(45deg, var(--theme-primary), var(--theme-primary))',
                 borderRadius: '50%',
               }}
             >
@@ -606,8 +607,8 @@ const AIAssistantWidget = () => {
                 height: isMobile ? 'calc(100dvh - 40px)' : '600px',
                 maxHeight: isMobile ? 'calc(100dvh - 40px)' : '90vh',
                 background: isDark
-                  ? 'rgba(18, 18, 18, 0.45)'
-                  : 'rgba(255, 255, 255, 0.45)',
+                  ? 'var(--theme-bg-paper)'
+                  : 'var(--theme-bg-paper)',
                 backdropFilter: 'blur(24px) saturate(180%)',
                 border: isDark
                   ? '1px solid rgba(255, 255, 255, 0.1)'
@@ -623,8 +624,8 @@ const AIAssistantWidget = () => {
                   px: 2,
                   py: 1.5,
                   background: isDark
-                    ? 'linear-gradient(135deg, rgba(9,30,90,0.9) 0%, rgba(13,71,161,0.85) 50%, rgba(25,118,210,0.8) 100%)'
-                    : 'linear-gradient(135deg, rgba(13,71,161,0.95) 0%, rgba(25,118,210,0.9) 50%, rgba(66,165,245,0.85) 100%)',
+                    ? 'var(--theme-hero)'
+                    : 'var(--theme-hero)',
                   backdropFilter: 'blur(12px)',
                   color: 'white',
                   display: 'flex',
@@ -641,7 +642,7 @@ const AIAssistantWidget = () => {
                     position: 'absolute',
                     inset: 0,
                     background:
-                      'radial-gradient(circle at 15% 50%, rgba(100,181,246,0.15) 0%, transparent 60%)',
+                      'radial-gradient(circle at 15% 50%, rgba(var(--theme-primary-rgb),0.15) 0%, transparent 60%)',
                     pointerEvents: 'none',
                   }}
                 />
@@ -671,7 +672,7 @@ const AIAssistantWidget = () => {
                         position: 'absolute',
                         inset: '-4px',
                         borderRadius: '50%',
-                        border: '2px solid rgba(100,181,246,0.8)',
+                        border: '2px solid rgba(var(--theme-primary-rgb),0.8)',
                         animation: 'pulse-ring 1s ease-out infinite',
                         '@keyframes pulse-ring': {
                           '0%': { transform: 'scale(0.95)', opacity: 1 },
@@ -771,8 +772,8 @@ const AIAssistantWidget = () => {
                           bgcolor:
                             msg.role === 'user'
                               ? isDark
-                                ? '#1565c0'
-                                : '#1976d2'
+                                ? 'var(--theme-primary)'
+                                : 'var(--theme-primary)'
                               : isDark
                                 ? '#2d2d2d'
                                 : 'white',
@@ -800,7 +801,7 @@ const AIAssistantWidget = () => {
                                 ? 'white'
                                 : isDark
                                   ? '#90caf9'
-                                  : '#1565c0',
+                                  : 'var(--theme-primary)',
                             fontWeight: 700,
                           },
                           '& em': {
@@ -832,7 +833,7 @@ const AIAssistantWidget = () => {
                                 ? '#bbdefb'
                                 : isDark
                                   ? '#64b5f6'
-                                  : '#1976d2',
+                                  : 'var(--theme-primary)',
                             textDecoration: 'underline',
                           },
                         }}
@@ -957,11 +958,14 @@ const AIAssistantWidget = () => {
                 }}
               >
                 <InfoOutlined
-                  sx={{ fontSize: 14, color: isDark ? '#90caf9' : '#1976d2' }}
+                  sx={{
+                    fontSize: 14,
+                    color: isDark ? '#90caf9' : 'var(--theme-primary)',
+                  }}
                 />
                 <Typography
                   variant="caption"
-                  sx={{ color: isDark ? '#90caf9' : '#1976d2' }}
+                  sx={{ color: isDark ? '#90caf9' : 'var(--theme-primary)' }}
                 >
                   {PAGE_LABELS[lang] || PAGE_LABELS.en}: {location.pathname}
                 </Typography>
@@ -991,7 +995,7 @@ const AIAssistantWidget = () => {
                       bgcolor: isDark
                         ? 'rgba(255,255,255,0.1)'
                         : 'rgba(25, 118, 210, 0.08)',
-                      color: isDark ? '#bbdefb' : '#1976d2',
+                      color: isDark ? '#bbdefb' : 'var(--theme-primary)',
                       '&:hover': {
                         bgcolor: isDark
                           ? 'rgba(255,255,255,0.2)'
@@ -1112,10 +1116,14 @@ const AIAssistantWidget = () => {
                         borderColor: isDark ? '#444' : 'rgba(0, 0, 0, 0.23)',
                       },
                       '&:hover fieldset': {
-                        borderColor: isDark ? '#90caf9' : '#1976d2',
+                        borderColor: isDark
+                          ? '#90caf9'
+                          : 'var(--theme-primary)',
                       },
                       '&.Mui-focused fieldset': {
-                        borderColor: isDark ? '#90caf9' : '#1976d2',
+                        borderColor: isDark
+                          ? '#90caf9'
+                          : 'var(--theme-primary)',
                       },
                     },
                     '& .MuiInputBase-input': {

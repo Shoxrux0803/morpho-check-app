@@ -183,6 +183,19 @@ def send_message(
                 status_code=403, detail="Siz bu foydalanuvchi bilan yoza olmaysiz"
             )
 
+    if msg.reply_to_id is not None:
+        parent = db.query(ChatMessage).filter(ChatMessage.id == msg.reply_to_id).first()
+        same_conversation = parent and (
+            (msg.message_type == "broadcast" and parent.message_type == "broadcast")
+            or (
+                msg.message_type == parent.message_type == "direct"
+                and {parent.sender_id, parent.recipient_id}
+                == {current_user.id, msg.recipient_id}
+            )
+        )
+        if not same_conversation:
+            raise HTTPException(status_code=400, detail="Javob berilayotgan xabar bu suhbatga tegishli emas")
+
     new_msg = ChatMessage(
         sender_id=current_user.id,
         recipient_id=msg.recipient_id,
@@ -499,7 +512,7 @@ async def upload_chat_file(
             status_code=400, detail="Bu turdagi faylga ruxsat berilmagan"
         )
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=413, detail="Fayl hajmi 10 MB dan oshmasligi kerak"

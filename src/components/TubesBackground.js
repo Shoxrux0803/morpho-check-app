@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getVariantColors } from '../theme/muiTheme';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useThemeMode } from '../providers/ThemeProviderMUI';
 
@@ -52,7 +53,7 @@ export default function TubesBackground({ variant = 'default' }) {
   const canvasRef = useRef(null);
   const appRef = useRef(null);
   const themeRef = useRef(null);
-  const { mode } = useThemeMode();
+  const { mode, variant: themeVariant } = useThemeMode();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const compactViewport = useMediaQuery('(max-width: 768px)');
   const [weatherData, setWeatherData] = useState(null);
@@ -64,20 +65,24 @@ export default function TubesBackground({ variant = 'default' }) {
     return () => window.removeEventListener('weather-update', handleWeather);
   }, []);
 
-  const currentTheme = useMemo(
-    () =>
-      isWelcome
-        ? {
-            tubes:
-              mode === 'dark'
-                ? ['#2dd4bf', '#38bdf8', '#a78bfa']
-                : ['#14b8a6', '#38bdf8', '#c4a460'],
-            lights: ['#5eead4', '#7dd3fc', '#a78bfa', '#f8d593'],
-            background: mode === 'dark' ? '#0d1917' : '#f8faf7',
-          }
-        : getColors(mode === 'dark', weatherData),
-    [mode, weatherData, isWelcome]
-  );
+  const currentTheme = useMemo(() => {
+    const palette = getVariantColors(mode === 'dark', themeVariant);
+    const weatherTheme = getColors(mode === 'dark', weatherData);
+    return {
+      tubes: [palette.primary, palette.secondary, palette.primary],
+      lights: [
+        palette.primary,
+        palette.secondary,
+        palette.primary,
+        palette.secondary,
+      ],
+      background: palette.bgDefault,
+      // Weather continues to influence the default Neo background.
+      ...(!isWelcome && themeVariant === 'neo' && weatherData
+        ? weatherTheme
+        : {}),
+    };
+  }, [mode, themeVariant, weatherData, isWelcome]);
   themeRef.current = currentTheme;
 
   useEffect(() => {

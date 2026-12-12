@@ -7,28 +7,29 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE, API_PREFIX } from '../services/api';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
+const API = `${API_BASE}${API_PREFIX}`;
 
 // ─── Ranglar ─────────────────────────────────────────────────────────────────
 const PALETTE = {
-  primary: '#0f766e',
-  secondary: '#14b8a6',
-  accent: '#f59e0b',
-  danger: '#ef4444',
-  purple: '#8b5cf6',
-  blue: '#3b82f6',
-  pink: '#ec4899',
-  glass: 'rgba(255,255,255,0.07)',
-  glassBorder: 'rgba(255,255,255,0.15)',
+  primary: 'var(--theme-primary)',
+  secondary: 'var(--theme-secondary)',
+  accent: 'var(--theme-warning)',
+  danger: 'var(--theme-error)',
+  purple: 'var(--theme-secondary)',
+  blue: 'var(--theme-info)',
+  pink: 'var(--theme-secondary)',
+  glass: 'var(--theme-bg-paper)',
+  glassBorder: 'var(--theme-border-color)',
 };
 
 const BMI_COLORS = {
-  ozgin: '#3b82f6',
-  normal: '#10b981',
-  ortiqcha: '#f59e0b',
-  semizlik: '#ef4444',
-  nomalum: '#6b7280',
+  ozgin: 'var(--theme-info)',
+  normal: 'var(--theme-success)',
+  ortiqcha: 'var(--theme-warning)',
+  semizlik: 'var(--theme-error)',
+  nomalum: 'var(--theme-text-secondary)',
 };
 
 // ─── API helper ──────────────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ const StatCard = ({ icon, label, value, sub, color, trend }) => (
           width: 44,
           height: 44,
           borderRadius: 12,
-          background: `${color}22`,
+          background: `color-mix(in srgb, ${color} 13.33%, transparent)`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -86,19 +87,32 @@ const StatCard = ({ icon, label, value, sub, color, trend }) => (
       >
         {icon}
       </div>
-      <span style={{ color: '#94a3b8', fontSize: 13 }}>{label}</span>
+      <span style={{ color: 'var(--theme-text-secondary)', fontSize: 13 }}>
+        {label}
+      </span>
     </div>
     <div
-      style={{ fontSize: 32, fontWeight: 700, color: '#f1f5f9', lineHeight: 1 }}
+      style={{
+        fontSize: 32,
+        fontWeight: 700,
+        color: 'var(--theme-text-primary)',
+        lineHeight: 1,
+      }}
     >
       {value ?? '—'}
     </div>
     {sub && (
-      <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
+      <div
+        style={{
+          fontSize: 12,
+          color: 'var(--theme-text-secondary)',
+          marginTop: 6,
+        }}
+      >
         {trend !== undefined && (
           <span
             style={{
-              color: trend >= 0 ? '#10b981' : '#ef4444',
+              color: trend >= 0 ? 'var(--theme-success)' : 'var(--theme-error)',
               marginRight: 6,
               fontWeight: 600,
             }}
@@ -179,7 +193,7 @@ const DonutChart = ({ data, colors, size = 160 }) => {
         cy={cy}
         r={r}
         fill="none"
-        stroke="#1e293b"
+        stroke="var(--theme-border-color)"
         strokeWidth={strokeW}
       />
       {segments.map(({ key, pct, start }, i) => {
@@ -203,13 +217,13 @@ const DonutChart = ({ data, colors, size = 160 }) => {
           </motion.path>
         );
       })}
-      <circle cx={cx} cy={cy} r={r * 0.6} fill="#0f172a" />
+      <circle cx={cx} cy={cy} r={r * 0.6} fill="var(--theme-bg-paper)" />
       <text
         x={cx}
         y={cy}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#f1f5f9"
+        fill="var(--theme-text-primary)"
         fontSize={size * 0.12}
         fontWeight="700"
       >
@@ -229,14 +243,14 @@ const RegionTable = ({ regions }) => {
         style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}
       >
         <thead>
-          <tr style={{ borderBottom: '1px solid #1e293b' }}>
+          <tr style={{ borderBottom: '1px solid var(--theme-border-color)' }}>
             {['Viloyat', 'Soni', "O'rt. BMI", "O'rt. Z-score"].map((h) => (
               <th
                 key={h}
                 style={{
                   padding: '8px 12px',
                   textAlign: 'left',
-                  color: '#64748b',
+                  color: 'var(--theme-text-secondary)',
                   fontWeight: 500,
                 }}
               >
@@ -252,9 +266,14 @@ const RegionTable = ({ regions }) => {
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.03 }}
-              style={{ borderBottom: '1px solid #0f172a' }}
+              style={{ borderBottom: '1px solid var(--theme-bg-paper)' }}
             >
-              <td style={{ padding: '8px 12px', color: '#e2e8f0' }}>
+              <td
+                style={{
+                  padding: '8px 12px',
+                  color: 'var(--theme-text-primary)',
+                }}
+              >
                 {r.region}
               </td>
               <td style={{ padding: '8px 12px' }}>
@@ -268,13 +287,25 @@ const RegionTable = ({ regions }) => {
                       minWidth: 4,
                     }}
                   />
-                  <span style={{ color: '#cbd5e1' }}>{r.count}</span>
+                  <span style={{ color: 'var(--theme-text-primary)' }}>
+                    {r.count}
+                  </span>
                 </div>
               </td>
-              <td style={{ padding: '8px 12px', color: '#94a3b8' }}>
+              <td
+                style={{
+                  padding: '8px 12px',
+                  color: 'var(--theme-text-secondary)',
+                }}
+              >
                 {r.avg_bmi?.toFixed(1)}
               </td>
-              <td style={{ padding: '8px 12px', color: '#94a3b8' }}>
+              <td
+                style={{
+                  padding: '8px 12px',
+                  color: 'var(--theme-text-secondary)',
+                }}
+              >
                 {r.avg_z_score?.toFixed(2)}
               </td>
             </motion.tr>
@@ -287,7 +318,13 @@ const RegionTable = ({ regions }) => {
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 const EmptyState = () => (
-  <div style={{ textAlign: 'center', padding: '40px 20px', color: '#475569' }}>
+  <div
+    style={{
+      textAlign: 'center',
+      padding: '40px 20px',
+      color: 'var(--theme-text-secondary)',
+    }}
+  >
     <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
     <div>Ma'lumot yo'q</div>
   </div>
@@ -302,7 +339,7 @@ const Spinner = () => (
       style={{
         width: 40,
         height: 40,
-        border: '3px solid #1e293b',
+        border: '3px solid var(--theme-border-color)',
         borderTop: `3px solid ${PALETTE.secondary}`,
         borderRadius: '50%',
       }}
@@ -334,7 +371,12 @@ const Card = ({ title, icon, children, style }) => (
     >
       <span style={{ fontSize: 18 }}>{icon}</span>
       <h3
-        style={{ margin: 0, fontSize: 15, fontWeight: 600, color: '#e2e8f0' }}
+        style={{
+          margin: 0,
+          fontSize: 15,
+          fontWeight: 600,
+          color: 'var(--theme-text-primary)',
+        }}
       >
         {title}
       </h3>
@@ -405,12 +447,12 @@ export default function AnalyticsDashboard() {
   });
 
   const somatoColors = {
-    Normosomik: '#10b981',
-    Mikrosomik: '#3b82f6',
-    Makrosomik: '#ef4444',
-    Mezosomik: '#f59e0b',
-    Gipersomik: '#8b5cf6',
-    Giposomik: '#6b7280',
+    Normosomik: 'var(--theme-success)',
+    Mikrosomik: 'var(--theme-info)',
+    Makrosomik: 'var(--theme-error)',
+    Mezosomik: 'var(--theme-warning)',
+    Gipersomik: 'var(--theme-secondary)',
+    Giposomik: 'var(--theme-text-secondary)',
   };
 
   // ─── RENDER ───────────────────────────────────────────────────────────────
@@ -419,10 +461,10 @@ export default function AnalyticsDashboard() {
       style={{
         minHeight: '100vh',
         background:
-          'linear-gradient(135deg, #020617 0%, #0f172a 50%, #0d1424 100%)',
+          'linear-gradient(135deg, var(--theme-bg-default) 0%, var(--theme-bg-paper) 50%, var(--theme-bg-default) 100%)',
         padding: '32px 24px',
         fontFamily: "'Inter', 'Outfit', sans-serif",
-        color: '#f1f5f9',
+        color: 'var(--theme-text-primary)',
       }}
     >
       {/* Header */}
@@ -453,7 +495,13 @@ export default function AnalyticsDashboard() {
             >
               📊 Analytics Dashboard
             </h1>
-            <p style={{ color: '#64748b', margin: '4px 0 0', fontSize: 14 }}>
+            <p
+              style={{
+                color: 'var(--theme-text-secondary)',
+                margin: '4px 0 0',
+                fontSize: 14,
+              }}
+            >
               TimescaleDB + ClickHouse · Real-time ma'lumotlar
             </p>
           </div>
@@ -468,12 +516,12 @@ export default function AnalyticsDashboard() {
                     fontSize: 11,
                     fontWeight: 600,
                     background: systemInfo.timescaledb?.available
-                      ? '#10b98122'
-                      : '#ef444422',
+                      ? 'color-mix(in srgb, var(--theme-success) 13.33%, transparent)'
+                      : 'color-mix(in srgb, var(--theme-error) 13.33%, transparent)',
                     color: systemInfo.timescaledb?.available
-                      ? '#10b981'
-                      : '#ef4444',
-                    border: `1px solid ${systemInfo.timescaledb?.available ? '#10b981' : '#ef4444'}44`,
+                      ? 'var(--theme-success)'
+                      : 'var(--theme-error)',
+                    border: `1px solid color-mix(in srgb, ${systemInfo.timescaledb?.available ? 'var(--theme-success)' : 'var(--theme-error)'} 26.67%, transparent)`,
                   }}
                 >
                   🕒 TimescaleDB {systemInfo.timescaledb?.available ? '✓' : '✗'}
@@ -485,12 +533,12 @@ export default function AnalyticsDashboard() {
                     fontSize: 11,
                     fontWeight: 600,
                     background: systemInfo.clickhouse?.available
-                      ? '#10b98122'
-                      : '#f59e0b22',
+                      ? 'color-mix(in srgb, var(--theme-success) 13.33%, transparent)'
+                      : 'color-mix(in srgb, var(--theme-warning) 13.33%, transparent)',
                     color: systemInfo.clickhouse?.available
-                      ? '#10b981'
-                      : '#f59e0b',
-                    border: `1px solid ${systemInfo.clickhouse?.available ? '#10b981' : '#f59e0b'}44`,
+                      ? 'var(--theme-success)'
+                      : 'var(--theme-warning)',
+                    border: `1px solid color-mix(in srgb, ${systemInfo.clickhouse?.available ? 'var(--theme-success)' : 'var(--theme-warning)'} 26.67%, transparent)`,
                   }}
                 >
                   ⚡ ClickHouse {systemInfo.clickhouse?.available ? '✓' : '—'}
@@ -507,7 +555,7 @@ export default function AnalyticsDashboard() {
                 borderRadius: 10,
                 border: `1px solid ${PALETTE.glassBorder}`,
                 background: PALETTE.glass,
-                color: '#e2e8f0',
+                color: 'var(--theme-text-primary)',
                 cursor: 'pointer',
                 fontSize: 13,
                 backdropFilter: 'blur(8px)',
@@ -527,12 +575,14 @@ export default function AnalyticsDashboard() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             style={{
-              background: '#ef444422',
-              border: '1px solid #ef444444',
+              background:
+                'color-mix(in srgb, var(--theme-error) 13.33%, transparent)',
+              border:
+                '1px solid color-mix(in srgb, var(--theme-error) 26.67%, transparent)',
               borderRadius: 12,
               padding: '12px 20px',
               marginBottom: 24,
-              color: '#fca5a5',
+              color: 'var(--theme-error)',
             }}
           >
             ❌ Xatolik: {error} — Backend ishlab turganini tekshiring.
@@ -599,7 +649,7 @@ export default function AnalyticsDashboard() {
                 label="Foydalanuvchilar"
                 value={overview?.total_users}
                 sub={`${overview?.active_users_30d} faol (30 kun)`}
-                color="#f97316"
+                color="var(--theme-warning)"
               />
             )}
           </div>
@@ -625,8 +675,13 @@ export default function AnalyticsDashboard() {
                       borderRadius: 8,
                       border: `1px solid ${period === p ? PALETTE.secondary : PALETTE.glassBorder}`,
                       background:
-                        period === p ? `${PALETTE.secondary}22` : 'transparent',
-                      color: period === p ? PALETTE.secondary : '#94a3b8',
+                        period === p
+                          ? `color-mix(in srgb, ${PALETTE.secondary} 13.33%, transparent)`
+                          : 'transparent',
+                      color:
+                        period === p
+                          ? PALETTE.secondary
+                          : 'var(--theme-text-secondary)',
                       cursor: 'pointer',
                       fontSize: 12,
                     }}
@@ -643,7 +698,7 @@ export default function AnalyticsDashboard() {
                     justifyContent: 'space-between',
                     marginTop: 8,
                     fontSize: 11,
-                    color: '#475569',
+                    color: 'var(--theme-text-secondary)',
                   }}
                 >
                   <span>{trend[0]?.date}</span>
@@ -666,9 +721,9 @@ export default function AnalyticsDashboard() {
                   <DonutChart
                     data={overview.gender_distribution}
                     colors={{
-                      erkak: '#3b82f6',
-                      ayol: '#ec4899',
-                      nomalum: '#6b7280',
+                      erkak: 'var(--theme-info)',
+                      ayol: 'var(--theme-secondary)',
+                      nomalum: 'var(--theme-text-secondary)',
                     }}
                     size={140}
                   />
@@ -684,14 +739,21 @@ export default function AnalyticsDashboard() {
                             fontSize: 13,
                           }}
                         >
-                          <span style={{ color: '#94a3b8' }}>
+                          <span
+                            style={{ color: 'var(--theme-text-secondary)' }}
+                          >
                             {g === 'erkak'
                               ? '👦 Erkak'
                               : g === 'ayol'
                                 ? '👧 Ayol'
                                 : "❔ Noma'lum"}
                           </span>
-                          <span style={{ color: '#e2e8f0', fontWeight: 600 }}>
+                          <span
+                            style={{
+                              color: 'var(--theme-text-primary)',
+                              fontWeight: 600,
+                            }}
+                          >
                             {c}
                           </span>
                         </div>
@@ -752,16 +814,18 @@ export default function AnalyticsDashboard() {
                           />
                           <span
                             style={{
-                              color: '#94a3b8',
+                              color: 'var(--theme-text-secondary)',
                               textTransform: 'capitalize',
                             }}
                           >
                             {k}
                           </span>
                         </span>
-                        <span style={{ color: '#e2e8f0' }}>
+                        <span style={{ color: 'var(--theme-text-primary)' }}>
                           {v}{' '}
-                          <span style={{ color: '#475569' }}>
+                          <span
+                            style={{ color: 'var(--theme-text-secondary)' }}
+                          >
                             ({bmiDist.percentages?.[k]}%)
                           </span>
                         </span>
@@ -795,8 +859,15 @@ export default function AnalyticsDashboard() {
                         key={g.group}
                         style={{ textAlign: 'center', fontSize: 10 }}
                       >
-                        <div style={{ color: '#64748b' }}>{g.group}</div>
-                        <div style={{ color: '#94a3b8', fontWeight: 600 }}>
+                        <div style={{ color: 'var(--theme-text-secondary)' }}>
+                          {g.group}
+                        </div>
+                        <div
+                          style={{
+                            color: 'var(--theme-text-secondary)',
+                            fontWeight: 600,
+                          }}
+                        >
                           {g.count}
                         </div>
                       </div>
@@ -843,13 +914,21 @@ export default function AnalyticsDashboard() {
                                 width: 8,
                                 height: 8,
                                 borderRadius: '50%',
-                                background: somatoColors[k] || '#6b7280',
+                                background:
+                                  somatoColors[k] ||
+                                  'var(--theme-text-secondary)',
                                 display: 'inline-block',
                               }}
                             />
-                            <span style={{ color: '#94a3b8' }}>{k}</span>
+                            <span
+                              style={{ color: 'var(--theme-text-secondary)' }}
+                            >
+                              {k}
+                            </span>
                           </span>
-                          <span style={{ color: '#e2e8f0' }}>{v}</span>
+                          <span style={{ color: 'var(--theme-text-primary)' }}>
+                            {v}
+                          </span>
                         </div>
                       ))}
                   </div>

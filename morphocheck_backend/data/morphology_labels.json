@@ -1,0 +1,92 @@
+{
+  "uz": {
+    "suyomi": "Segmentar uzunlik–yog‘siz massa muvofiqligi indeksi (SUYOMI)",
+    "smmi": "Segmentar morfologiya–massa mutanosibligi indeksi (SMMI)",
+    "below": "Past",
+    "within": "Markaziy oraliq",
+    "above": "Yuqori",
+    "unavailable": "Hisoblanmadi",
+    "note": "Tadqiqot referensi; muallif tasdig‘i kutilmoqda. Klinik tashxis yoki xavf bali emas."
+  },
+  "uz-Cyrl": {
+    "suyomi": "Сегментар узунлик–ёғсиз масса мувофиқлиги индекси (СУЁМИ)",
+    "smmi": "Сегментар морфология–масса мутаносиблиги индекси (СММИ)",
+    "below": "Паст",
+    "within": "Марказий оралиқ",
+    "above": "Юқори",
+    "unavailable": "Ҳисобланмади",
+    "note": "Тадқиқот референси; муаллиф тасдиғи кутилмоқда. Клиник ташхис ёки хавф бали эмас."
+  },
+  "ru": {
+    "suyomi": "Индекс соответствия сегментарных длин и безжировой массы (SUYOMI)",
+    "smmi": "Индекс пропорциональности сегментарной морфологии и массы (SMMI)",
+    "below": "Ниже",
+    "within": "Центральный интервал",
+    "above": "Выше",
+    "unavailable": "Недоступно",
+    "note": "Исследовательский референс; ожидается утверждение автора. Не диагноз и не оценка риска."
+  },
+  "en": {
+    "suyomi": "Segmental length–fat-free mass concordance index (SUYOMI)",
+    "smmi": "Segmental morphology–mass proportionality index (SMMI)",
+    "below": "Below",
+    "within": "Central interval",
+    "above": "Above",
+    "unavailable": "Unavailable",
+    "note": "Research reference pending author release. Not a clinical diagnosis or risk score."
+  },
+  "kz": {
+    "suyomi": "Сегменттік ұзындық–майсыз масса сәйкестігі индексі (SUYOMI)",
+    "smmi": "Сегменттік морфология–масса пропорционалдық индексі (SMMI)",
+    "below": "Төмен",
+    "within": "Орталық аралық",
+    "above": "Жоғары",
+    "unavailable": "Қолжетімсіз",
+    "note": "Зерттеу референсі; автордың бекітуі күтілуде. Клиникалық диагноз немесе қауіп балы емес."
+  },
+  "ky": {
+    "suyomi": "Сегменттик узундук–майсыз масса шайкештик индекси (SUYOMI)",
+    "smmi": "Сегменттик морфология–масса пропорциялуулук индекси (SMMI)",
+    "below": "Төмөн",
+    "within": "Борбордук аралык",
+    "above": "Жогору",
+    "unavailable": "Жеткиликсиз",
+    "note": "Изилдөө референси; автордун бекитүүсү күтүлүүдө. Клиникалык диагноз же тобокелдик упайы эмес."
+  },
+  "tg": {
+    "suyomi": "Индекси мувофиқати дарозии сегментӣ ва массаи беравған (SUYOMI)",
+    "smmi": "Индекси мутаносибии морфология ва массаи сегментӣ (SMMI)",
+    "below": "Паст",
+    "within": "Фосилаи марказӣ",
+    "above": "Баланд",
+    "unavailable": "Дастнорас",
+    "note": "Референси тадқиқотӣ; тасдиқи муаллиф интизор аст. Ташхиси клиникӣ ё баҳодиҳии хатар нест."
+  },
+  "tm": {
+    "suyomi": "Segment uzynlygy–ýagsyz massa laýyklyk indeksi (SUYOMI)",
+    "smmi": "Segment morfologiýa–massa deňölçeglilik indeksi (SMMI)",
+    "below": "Pes",
+    "within": "Merkezi aralyk",
+    "above": "Ýokary",
+    "unavailable": "Elýeterli däl",
+    "note": "Barlag referensi; awtoryň tassyklamagyna garaşylýar. Kliniki diagnoz ýa-da töwekgelçilik baly däl."
+  },
+  "tr": {
+    "suyomi": "Segmental uzunluk–yağsız kütle uyum indeksi (SUYOMI)",
+    "smmi": "Segmental morfoloji–kütle orantılılık indeksi (SMMI)",
+    "below": "Altında",
+    "within": "Merkezi aralık",
+    "above": "Üstünde",
+    "unavailable": "Kullanılamıyor",
+    "note": "Araştırma referansı; yazar onayı bekleniyor. Klinik tanı veya risk puanı değildir."
+  },
+  "kg": {
+    "suyomi": "Сегменттик узундук–майсыз масса шайкештик индекси (SUYOMI)",
+    "smmi": "Сегменттик морфология–масса пропорциялуулук индекси (SMMI)",
+    "below": "Төмөн",
+    "within": "Борбордук аралык",
+    "above": "Жогору",
+    "unavailable": "Жеткиликсиз",
+    "note": "Изилдөө референси; автордун бекитүүсү күтүлүүдө. Клиникалык диагноз же тобокелдик упайы эмес."
+  }
+}

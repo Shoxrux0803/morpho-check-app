@@ -55,20 +55,20 @@ import { getLocalizedLocationLabel } from '../../utils/locationI18n';
 import { ADMIN_DASH_I18N } from './adminDashI18n';
 
 const COLORS = {
-  primary: '#0f766e',
-  secondary: '#2563eb',
+  primary: 'var(--theme-primary)',
+  secondary: 'var(--theme-secondary)',
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
   info: '#3b82f6',
-  teal: '#14b8a6',
+  teal: 'var(--theme-primary)',
   rose: '#f43f5e',
   indigo: '#6366f1',
   purple: '#8b5cf6',
   ink: '#0f172a',
 };
 
-const PIE_COLORS = ['#3b82f6', '#f43f5e', '#14b8a6'];
+const PIE_COLORS = ['#3b82f6', '#f43f5e', 'var(--theme-primary)'];
 
 const localeByLang = {
   uz: 'uz-UZ',
@@ -111,16 +111,16 @@ const GlassCard = ({ children, sx = {}, hover = true }) => {
           height: '100%',
           borderRadius: 3,
           background: isDark
-            ? 'linear-gradient(135deg, rgba(15,23,42,0.86), rgba(30,41,59,0.72))'
+            ? 'linear-gradient(135deg, rgba(var(--theme-bg-paper-rgb),0.86), rgba(var(--theme-bg-paper-rgb),0.72))'
             : 'linear-gradient(135deg, rgba(255,255,255,0.98), rgba(248,250,252,0.94))',
           backdropFilter: 'blur(16px)',
           border: '1px solid',
           borderColor: isDark
             ? 'rgba(148,163,184,0.18)'
-            : 'rgba(15,118,110,0.14)',
+            : 'rgba(var(--theme-primary-rgb),0.14)',
           boxShadow: isDark
             ? '0 20px 48px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.06)'
-            : '0 18px 46px rgba(15,23,42,0.07), inset 0 1px 0 rgba(255,255,255,0.85)',
+            : '0 18px 46px rgba(var(--theme-bg-paper-rgb),0.07), inset 0 1px 0 rgba(255,255,255,0.85)',
           ...sx,
         }}
       >
@@ -139,8 +139,8 @@ const KpiCard = ({ label, value, sub, icon, color, loading, badgeText }) => {
         minHeight: 156,
         borderTop: `4px solid ${color}`,
         background: isDark
-          ? `linear-gradient(180deg, ${color}16 0%, rgba(15,23,42,0.85) 75%)`
-          : `linear-gradient(180deg, ${color}12 0%, rgba(255,255,255,0.95) 75%)`,
+          ? `linear-gradient(180deg, color-mix(in srgb, ${color} 8.63%, transparent) 0%, rgba(var(--theme-bg-paper-rgb),0.85) 75%)`
+          : `linear-gradient(180deg, color-mix(in srgb, ${color} 7.06%, transparent) 0%, rgba(255,255,255,0.95) 75%)`,
       }}
     >
       {loading ? (
@@ -187,7 +187,7 @@ const KpiCard = ({ label, value, sub, icon, color, loading, badgeText }) => {
                   sx={{
                     fontWeight: 800,
                     fontSize: '0.66rem',
-                    bgcolor: `${color}18`,
+                    bgcolor: `color-mix(in srgb, ${color} 9.41%, transparent)`,
                     color: color,
                     mb: 0.5,
                   }}
@@ -209,10 +209,12 @@ const KpiCard = ({ label, value, sub, icon, color, loading, badgeText }) => {
             sx={{
               p: 1.4,
               borderRadius: 2.5,
-              background: isDark ? `${color}24` : `${color}16`,
+              background: isDark
+                ? `color-mix(in srgb, ${color} 14.12%, transparent)`
+                : `color-mix(in srgb, ${color} 8.63%, transparent)`,
               color,
               display: 'flex',
-              boxShadow: `0 8px 20px ${color}20`,
+              boxShadow: `0 8px 20px color-mix(in srgb, ${color} 12.55%, transparent)`,
             }}
           >
             {icon}
@@ -266,12 +268,16 @@ const getTooltipStyle = (isDark) => ({
     boxShadow: isDark
       ? '0 16px 32px -4px rgba(0, 0, 0, 0.55)'
       : '0 16px 32px -4px rgba(0, 0, 0, 0.12)',
-    background: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)',
+    background: isDark
+      ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
+      : 'rgba(255,255,255,0.96)',
     backdropFilter: 'blur(12px)',
     color: isDark ? '#f8fafc' : '#1e293b',
     fontSize: '13px',
     padding: '12px 16px',
-    borderLeft: isDark ? '4px solid #14b8a6' : '4px solid #0f766e',
+    borderLeft: isDark
+      ? '4px solid var(--theme-primary)'
+      : '4px solid var(--theme-primary)',
   },
   itemStyle: {
     color: isDark ? '#f1f5f9' : '#334155',
@@ -279,7 +285,7 @@ const getTooltipStyle = (isDark) => ({
     fontWeight: 600,
   },
   labelStyle: {
-    color: isDark ? '#5eead4' : '#0f766e',
+    color: isDark ? 'var(--theme-primary)' : 'var(--theme-primary)',
     fontWeight: 900,
     marginBottom: '6px',
     fontSize: '11px',
@@ -753,7 +759,7 @@ export default function AdminDashboard({
           position: 'relative',
           overflow: 'hidden',
           background: isDark
-            ? 'linear-gradient(135deg, rgba(15, 118, 110, 0.16) 0%, rgba(15, 23, 42, 0.94) 60%, rgba(37, 99, 235, 0.14) 100%)'
+            ? 'linear-gradient(135deg, rgba(15, 118, 110, 0.16) 0%, rgba(var(--theme-bg-paper-rgb), 0.94) 60%, rgba(37, 99, 235, 0.14) 100%)'
             : 'linear-gradient(135deg, rgba(20, 184, 166, 0.12) 0%, rgba(255, 255, 255, 0.98) 60%, rgba(37, 99, 235, 0.08) 100%)',
           border: '1px solid',
           borderColor: isDark
@@ -777,7 +783,9 @@ export default function AdminDashboard({
                   bgcolor: isDark
                     ? 'rgba(20, 184, 166, 0.16)'
                     : 'rgba(15, 118, 110, 0.12)',
-                  color: isDark ? '#5eead4' : '#0f766e',
+                  color: isDark
+                    ? 'var(--theme-primary)'
+                    : 'var(--theme-primary)',
                   border: '1px solid',
                   borderColor: isDark
                     ? 'rgba(94, 234, 212, 0.3)'
@@ -798,8 +806,8 @@ export default function AdminDashboard({
               fontWeight={900}
               sx={{
                 background: isDark
-                  ? 'linear-gradient(135deg, #fff 30%, #5eead4 100%)'
-                  : 'linear-gradient(135deg, #0f172a 30%, #0f766e 100%)',
+                  ? 'linear-gradient(135deg, #fff 30%, var(--theme-primary) 100%)'
+                  : 'linear-gradient(135deg, #0f172a 30%, var(--theme-primary) 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 letterSpacing: -0.5,
@@ -858,7 +866,7 @@ export default function AdminDashboard({
                 p: 2.5,
                 borderRadius: 3,
                 bgcolor: isDark
-                  ? 'rgba(15, 23, 42, 0.72)'
+                  ? 'rgba(var(--theme-bg-paper-rgb), 0.72)'
                   : 'rgba(255, 255, 255, 0.85)',
                 border: '1px solid',
                 borderColor: isDark
@@ -902,7 +910,7 @@ export default function AdminDashboard({
                   sx={{
                     mt: 0.8,
                     fontWeight: 800,
-                    bgcolor: `${healthStatusInfo.color}18`,
+                    bgcolor: `color-mix(in srgb, ${healthStatusInfo.color} 9.41%, transparent)`,
                     color: healthStatusInfo.color,
                   }}
                 />
@@ -1063,18 +1071,22 @@ export default function AdminDashboard({
                 mt: 1,
                 borderRadius: 2,
                 bgcolor: isDark
-                  ? 'rgba(20,184,166,0.12)'
-                  : 'rgba(15,118,110,0.06)',
+                  ? 'rgba(var(--theme-primary-rgb),0.12)'
+                  : 'rgba(var(--theme-primary-rgb),0.06)',
                 border: '1px solid',
                 borderColor: isDark
                   ? 'rgba(94,234,212,0.2)'
-                  : 'rgba(15,118,110,0.15)',
+                  : 'rgba(var(--theme-primary-rgb),0.15)',
               }}
             >
               <Typography
                 variant="body2"
                 fontWeight={700}
-                sx={{ color: isDark ? '#5eead4' : '#0f766e' }}
+                sx={{
+                  color: isDark
+                    ? 'var(--theme-primary)'
+                    : 'var(--theme-primary)',
+                }}
               >
                 {localStats.dominantSomatotype
                   ? t.dominantSomatotype(
@@ -1258,7 +1270,7 @@ export default function AdminDashboard({
                   borderColor: isDark
                     ? 'rgba(255,255,255,0.08)'
                     : 'rgba(0,0,0,0.06)',
-                  bgcolor: `${cat.color}10`,
+                  bgcolor: `color-mix(in srgb, ${cat.color} 6.27%, transparent)`,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -1286,7 +1298,7 @@ export default function AdminDashboard({
                   size="small"
                   sx={{
                     fontWeight: 800,
-                    bgcolor: `${cat.color}22`,
+                    bgcolor: `color-mix(in srgb, ${cat.color} 13.33%, transparent)`,
                     color: cat.color,
                   }}
                 />

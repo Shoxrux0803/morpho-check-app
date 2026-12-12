@@ -28,6 +28,13 @@ from services.cache_service import cache_service
 from services.clinical_service import clinical_service
 from services.indices_service import calculate_detailed_indices
 from services.ml_service import get_ml_predictions
+from services.morphology_indices import (
+    MODEL_VERSION,
+    REFERENCE_SHA256,
+    REFERENCE_VERSION,
+    morphology_from_measurements,
+    reference_mode,
+)
 from utils.audit_helper import record_audit_log
 from utils.clickhouse import insert_analysis_event  # ClickHouse sync
 
@@ -36,6 +43,22 @@ def store_raw_analysis(
     data: Dict[str, Any], db: Session, current_user: User
 ) -> PatientAnalysis:
     rec = PatientAnalysis(**data)
+    rec.morphology_indices = morphology_from_measurements(
+        age_months=total_age_months(rec),
+        sex=rec.gender,
+        height_cm=rec.height,
+        measurements={
+            key: getattr(rec, key, None)
+            for key in (
+                "shoulder_length",
+                "arm_elbow_length",
+                "thigh_length",
+                "calf_length",
+            )
+        },
+        bia=rec.body_composition_raw,
+        region=rec.region,
+    )
     rec.created_by_id = current_user.id
     db.add(rec)
     db.commit()
@@ -60,14 +83,21 @@ def _ml_payload(
 
 
 def _analysis_cache_payload(data: PatientData, lang: str) -> Dict[str, Any]:
-    return {"lang": lang, "patient": data.model_dump(mode="json", by_alias=True)}
+    return {
+        "reference_mode": reference_mode(),
+        "model_version": MODEL_VERSION,
+        "reference_version": REFERENCE_VERSION,
+        "reference_sha256": REFERENCE_SHA256,
+        "lang": lang,
+        "patient": data.model_dump(mode="json", by_alias=True),
+    }
 
 
 def build_fast_analysis_context(
     data: PatientData, db: Session, lang: str = "uz"
 ) -> Dict[str, Any]:
     cache_key = cache_service.make_key(
-        "analysis:fast-context:index-v6", _analysis_cache_payload(data, lang)
+        "analysis:fast-context:morphology-v1", _analysis_cache_payload(data, lang)
     )
     cached = cache_service.get_json(cache_key)
     if cached is not None:
@@ -184,6 +214,7 @@ def analyze_and_store(
         visceral_fat=data.visceral_fat,
         body_composition_raw=body_composition_raw,
         body_composition_result=body_composition_result,
+        morphology_indices=analysis["indices"]["morphology_indices"],
         doctor_note=(data.doctor_note or "").strip() or None,
         consent_confirmed=1 if data.consent_confirmed else 0,
         consent_guardian_name=(data.consent_guardian_name or "").strip() or None,
@@ -401,8 +432,22 @@ def build_pdf_report_data_by_id(
         "calf_circumference": mini.calf_circumference,
         "shoulder_circumference": mini.shoulder_circumference,
         "ffm_kg": (rec.body_composition_raw or {}).get("ffm_measured_kg"),
-        "independent_fm_kg": (rec.body_composition_raw or {}).get("fat_mass_measured_kg", rec.fat_mass),
+        "independent_fm_kg": (rec.body_composition_raw or {}).get(
+            "fat_mass_measured_kg", rec.fat_mass
+        ),
     }
+    manual_bio.update(
+        {
+            key: getattr(rec, key, None)
+            for key in (
+                "shoulder_length",
+                "arm_elbow_length",
+                "thigh_length",
+                "calf_length",
+            )
+        }
+    )
+    manual_bio["body_composition_raw"] = rec.body_composition_raw
     all_settings = clinical_service.get_all_settings(db)
     detailed = calculate_detailed_indices(
         mini.age,
@@ -415,6 +460,12 @@ def build_pdf_report_data_by_id(
         all_settings=all_settings,
         age_months=total_age_months(rec),
     )
+    # Existing records without a snapshot are explicitly historical; do not relabel.
+    detailed["morphology_indices"] = rec.morphology_indices or {
+        "reference_status": "legacy_record_without_morphology_snapshot",
+        "suyomi": {"value": None, "status": "unavailable", "reason": "legacy_record"},
+        "smmi": {"value": None, "status": "unavailable", "reason": "legacy_record"},
+    }
     ideal_range = get_bmi_range_by_age_and_gender(mini.age, mini.gender)
     ideal_w = get_ideal_weight_by_age_and_gender(mini.age, mini.height, mini.gender)
     analysis = {

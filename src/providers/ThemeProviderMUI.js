@@ -1,6 +1,7 @@
 import React, {
   useMemo,
   useState,
+  useLayoutEffect,
   useEffect,
   useRef,
   createContext,
@@ -59,15 +60,22 @@ function ThemeTransitionOverlay({ mode }) {
 
 export default function ThemeProviderMUI({ children }) {
   const [mode, setMode] = useState(getStoredTheme());
-  const [variant, setVariant] = useState(
-    localStorage.getItem('theme_variant') || 'neo'
-  );
+  const [variant, setVariant] = useState(() => {
+    try {
+      const saved = localStorage.getItem('theme_variant');
+      return THEME_VARIANTS.includes(saved) ? saved : 'neo';
+    } catch {
+      return 'neo';
+    }
+  });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyTheme(mode);
-  }, [mode]);
+  }, [mode, variant]);
   useEffect(() => {
-    localStorage.setItem('theme_variant', variant);
+    try {
+      localStorage.setItem('theme_variant', variant);
+    } catch {}
   }, [variant]);
 
   const theme = useMemo(() => makeTheme(mode, variant), [mode, variant]);

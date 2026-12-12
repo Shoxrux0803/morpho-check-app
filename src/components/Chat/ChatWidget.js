@@ -621,7 +621,7 @@ const ChatWidget = () => {
                   background:
                     currentView === VIEWS.BROADCAST
                       ? 'linear-gradient(135deg, #ff9500 0%, #ff5e00 100%)'
-                      : 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+                      : 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
                   color: '#fff',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1022,7 +1022,7 @@ const ChatWidget = () => {
                                     {conv.is_last_message_mine && (
                                       <span
                                         style={{
-                                          color: '#14b8a6',
+                                          color: 'var(--theme-primary)',
                                           marginRight: '4px',
                                           fontWeight: '600',
                                         }}
@@ -1231,10 +1231,10 @@ const ChatWidget = () => {
                             flexDirection: 'column',
                             justifyContent: 'center',
                             alignItems: 'center',
-                            border: '2px dashed #0f766e',
+                            border: '2px dashed var(--theme-primary)',
                             margin: '10px',
                             borderRadius: '16px',
-                            color: '#0f766e',
+                            color: 'var(--theme-primary)',
                             pointerEvents: 'none',
                           }}
                         >
@@ -1356,7 +1356,7 @@ const ChatWidget = () => {
                                     background: isMine
                                       ? currentView === VIEWS.BROADCAST
                                         ? 'linear-gradient(135deg, #ff9500 0%, #ffa502 100%)'
-                                        : 'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)'
+                                        : 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary) 100%)'
                                       : isDark
                                         ? 'rgba(255, 255, 255, 0.08)'
                                         : 'rgba(255, 255, 255, 0.9)',
@@ -1441,7 +1441,7 @@ const ChatWidget = () => {
                                               borderRadius: '10px',
                                               background: isMine
                                                 ? 'rgba(255,255,255,0.2)'
-                                                : '#0f766e',
+                                                : 'var(--theme-primary)',
                                               display: 'flex',
                                               justifyContent: 'center',
                                               alignItems: 'center',
@@ -1484,7 +1484,7 @@ const ChatWidget = () => {
                                                 fontSize: '11px',
                                                 color: isMine
                                                   ? 'rgba(255,255,255,0.8)'
-                                                  : '#0f766e',
+                                                  : 'var(--theme-primary)',
                                                 textDecoration: 'none',
                                                 display: 'flex',
                                                 alignItems: 'center',
@@ -1673,7 +1673,7 @@ const ChatWidget = () => {
                                                 borderRadius: '50%',
                                                 border:
                                                   msg.reaction === reaction
-                                                    ? '1px solid #0f766e'
+                                                    ? '1px solid var(--theme-primary)'
                                                     : '1px solid transparent',
                                                 background:
                                                   msg.reaction === reaction
@@ -1743,7 +1743,7 @@ const ChatWidget = () => {
                                       width: '5px',
                                       height: '5px',
                                       borderRadius: '50%',
-                                      background: '#0f766e',
+                                      background: 'var(--theme-primary)',
                                       display: 'inline-block',
                                     }}
                                   />
@@ -1817,7 +1817,7 @@ const ChatWidget = () => {
                                 background: 'none',
                                 border: 'none',
                                 fontSize: '22px',
-                                color: '#0f766e',
+                                color: 'var(--theme-primary)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 justifyContent: 'center',
@@ -1875,7 +1875,7 @@ const ChatWidget = () => {
                                 background:
                                   currentView === VIEWS.BROADCAST
                                     ? 'linear-gradient(135deg, #ff9500 0%, #ff5e00 100%)'
-                                    : 'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)',
+                                    : 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary) 100%)',
                                 color: '#fff',
                                 border: 'none',
                                 display: 'flex',
@@ -1922,7 +1922,8 @@ const ChatWidget = () => {
               width: '65px',
               height: '65px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+              background:
+                'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
               color: '#fff',
               border: 'none',
               boxShadow: '0 5px 15px rgba(15,118,110,0.24)',
@@ -2258,7 +2259,7 @@ const SecureChatAttachment = ({
           href={objectUrl}
           download={safeFileName}
           style={{
-            color: isMine ? 'rgba(255,255,255,0.8)' : '#0f766e',
+            color: isMine ? 'rgba(255,255,255,0.8)' : 'var(--theme-primary)',
             fontSize: 11,
             textDecoration: 'none',
           }}

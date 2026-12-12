@@ -153,7 +153,7 @@ def migrate_table(
 
             batch = []
             for row in rows:
-                record = dict(zip(common_cols, row))
+                record = dict(zip(common_cols, row, strict=False))
                 # Boolean konvertatsiya
                 for bc in bool_cols:
                     if bc in record and record[bc] is not None:

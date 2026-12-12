@@ -4,8 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from services.index_model_v6 import MODEL, MODEL_VERSION, calculate_v6, d, risk, who_z
 from services.indices_service import calculate_detailed_indices
+from services.legacy.index_model_v6 import (
+    MODEL,
+    calculate_v6,
+    d,
+    risk,
+    who_z,
+)
 
 
 @pytest.mark.parametrize(
@@ -22,7 +28,7 @@ from services.indices_service import calculate_detailed_indices
     ],
 )
 def test_category_cutoffs_are_inclusive_without_legacy_caps(key, cutoffs, codes):
-    from services.index_model_v6 import category_for_score
+    from services.legacy.index_model_v6 import category_for_score
 
     for position, cutoff in enumerate(cutoffs):
         assert category_for_score(key, cutoff - 1e-8) == codes[position]
@@ -94,7 +100,7 @@ def inputs(row):
                 "calf_circ_cm",
                 "upper_arm_circ_cm",
             ),
-            (cell(row, c) for c in "BCDEFGHI"),
+            (cell(row, c) for c in "BCDEFGHI"), strict=False,
         )
     )
 
@@ -120,10 +126,10 @@ def test_all_workbook_intermediates_and_final_scores(row):
             "adi",
             "mcri",
         ),
-        "JKLMNOPQRSTUVW",
+        "JKLMNOPQRSTUVW", strict=False,
     ):
         assert result[key] == pytest.approx(cell(row, col), abs=1e-8)
-    for key, col in zip(("hmai", "mii", "adi", "mcri"), ("X", "Y", "Z", "AA")):
+    for key, col in zip(("hmai", "mii", "adi", "mcri"), ("X", "Y", "Z", "AA"), strict=False):
         assert result[key] == pytest.approx(cell(row, col), abs=1e-8)
     # Exercise the public application engine too, including unrounded BMI.
     integrated = calculate_detailed_indices(
@@ -141,30 +147,30 @@ def test_all_workbook_intermediates_and_final_scores(row):
         age_months=args["age_months"],
     )
     for key in ("hmai", "mii", "adi", "mcri"):
-        assert integrated[key] == pytest.approx(result[key], abs=1e-10)
+        assert key not in integrated
     assert integrated["z_bmi"] == result["baz"]
-    assert integrated["reference_model_version"] == MODEL_VERSION
+    assert integrated["reference_model_version"] == "MORPHOLOGY_SUYOMI_SMMI_v1"
 
 
 def test_json_and_excel_all_reference_rows_and_constants_agree():
     rows = WORKBOOK[4][2:]
     assert len(rows) == len(MODEL["who_lms_source_rows"]) == 366
-    for excel, source in zip(rows, MODEL["who_lms_source_rows"]):
+    for excel, source in zip(rows, MODEL["who_lms_source_rows"], strict=False):
         for key, col in zip(
-            ("indicator", "sex", "month", "L", "M", "S", "reference"), "ABCDEFG"
+            ("indicator", "sex", "month", "L", "M", "S", "reference"), "ABCDEFG", strict=False
         ):
             assert source[key] == cell(excel, col)
         assert who_z(
             source["indicator"], source["M"], source["sex"], source["month"]
         ) == pytest.approx(0, abs=1e-12)
-    for excel, source in zip(WORKBOOK[3][2:], MODEL["internal_reference"]["rows"]):
+    for excel, source in zip(WORKBOOK[3][2:], MODEL["internal_reference"]["rows"], strict=False):
         assert source["variable"] == cell(excel, "A")
-        for key, col in zip(("b0", "b1", "b2", "residual_sd"), "CDEF"):
+        for key, col in zip(("b0", "b1", "b2", "residual_sd"), "CDEF", strict=False):
             assert source[key] == cell(excel, col)
     params = {int(next(iter(row))[1:]): row for row in WORKBOOK[2][2:]}
     assert MODEL["constants"]["K"] == cell(params[5], "B")
     for row_number, value in zip(
-        range(6, 11), MODEL["constants"]["MCRI_weights"].values()
+        range(6, 11), MODEL["constants"]["MCRI_weights"].values(), strict=False
     ):
         assert value == cell(params[row_number], "B")
     assert sum(MODEL["constants"]["MCRI_weights"].values()) == pytest.approx(1)
@@ -211,12 +217,10 @@ def test_missing_measurements_are_not_imputed(key):
     assert result["mii" if key == "ffm_kg" else "adi"] is None
 
 
-def test_estimated_composition_cannot_enter_v6_indices():
+def test_estimated_composition_cannot_enter_morphology_indices():
     result = calculate_detailed_indices(4, "erkak", 105, 17, 15.4, {"fat_percent": 20})
-    assert result["ffm"] is not None  # Separate, legacy estimate for display.
-    assert result["mii"] is None
-    assert result["mcri"] is None
-    assert "missing:ffm_kg" in result["component_flags"]
+    assert result["ffm"] is not None
+    assert all(result["morphology_indices"][key]["value"] is None for key in ("suyomi", "smmi"))
 
 
 def test_independent_fm_only_flags_disagreement_and_does_not_replace_ffm():
@@ -256,6 +260,33 @@ def test_negative_deviations_do_not_add_positive_mcri_risk():
     assert d(-3) == d(3) == d(9) == 1
 
 
+@pytest.mark.parametrize(
+    "haz,waz,baz,expected_am,expected_gm",
+    [
+        (-2, 1, 4, 0, 0),
+        (2, -1, -4, 0, 0),
+        (-2, 0.999, 4, 0, 100 * (1 - 2.999 / 3)),
+        (-2, 1, 3.999, 100 * (1 - 5.999 / 6), 0),
+        (0, 0, 0, 100, 100),
+    ],
+)
+def test_hmai_zero_requires_both_formula_components_to_saturate(
+    haz, waz, baz, expected_am, expected_gm
+):
+    result = calculate_v6(
+        age_months=39,
+        sex="male",
+        height_cm=91.53,
+        weight_kg=18.6,
+        haz=haz,
+        waz=waz,
+        baz=baz,
+    )
+    assert result["am"] == pytest.approx(expected_am)
+    assert result["gm"] == pytest.approx(expected_gm)
+    assert result["hmai"] == pytest.approx((expected_am + expected_gm) / 2)
+
+
 @pytest.mark.parametrize("alias,sex", list(MODEL["sex_map"].items()))
 def test_supplied_sex_aliases_accept_case_and_whitespace(alias, sex):
     args = inputs(WORKBOOK[5][2])
@@ -266,7 +297,7 @@ def test_supplied_sex_aliases_accept_case_and_whitespace(alias, sex):
 
 
 def test_l_zero_uses_logarithm(monkeypatch):
-    from services import index_model_v6
+    from services.legacy import index_model_v6
 
     monkeypatch.setitem(
         index_model_v6._LMS, ("HFA", "male", 60), {"L": 0, "M": 100, "S": 0.1}
@@ -291,98 +322,8 @@ def test_restricted_who_extrapolation_in_measurement_units(indicator, sign):
     assert who_z(indicator, value, "female", 60) == pytest.approx(sign * 4, abs=1e-10)
 
 
-def test_patient_pipeline_passes_measured_ffm_circumference_and_fractional_age():
-    from types import SimpleNamespace
-
-    from models.schemas import BodyCompositionInput
-    from services.analyze_service import build_growth_standards, calculate_bmi
-
-    fields = dict.fromkeys(
-        (
-            "total_body_water",
-            "fat_percent",
-            "fat_mass",
-            "muscle_mass",
-            "bone_mass",
-            "acm",
-            "visceral_fat",
-            "body_length",
-            "region",
-            "district",
-            "mahalla",
-            "address",
-            "shoulder_breadth",
-        )
-    )
-    fields.update(
-        age=3,
-        age_months=11,
-        age_days=24,
-        gender="erkak",
-        height=101.12,
-        weight=13.48,
-        chest=52,
-        head=49,
-        thigh_circumference=32.25,
-        calf_circumference=17.17,
-        shoulder_circumference=21.05,
-        body_composition=BodyCompositionInput(ffmMeasuredKg=12.1, fatMassMeasuredKg=8),
-    )
-    patient = SimpleNamespace(**fields)
-    analysis = calculate_bmi(patient, {}, lang="en")
-    expected = calculate_v6(
-        age_months=47 + 24 / 30.4375,
-        sex="male",
-        height_cm=101.12,
-        weight_kg=13.48,
-        ffm_kg=12.1,
-        fm_kg=8,
-        thigh_circ_cm=32.25,
-        calf_circ_cm=17.17,
-        upper_arm_circ_cm=21.05,
-    )
-    assert (
-        "warning:independent_fm_disagreement" in analysis["indices"]["component_flags"]
-    )
-    for key in ("hmai", "mii", "adi", "mcri"):
-        assert analysis["indices"][key] == pytest.approx(expected[key], abs=1e-10)
-    assert analysis["indices"]["ffm"] == 12.1
-    growth = build_growth_standards(patient, analysis)
-    assert growth["metrics"]["height"]["z_score"] == expected["haz"]
-    assert growth["metrics"]["height"]["age_range_months"] == {"min": 30, "max": 90}
-
-
-def test_research_export_has_a_measured_ffm_path():
-    from types import SimpleNamespace
-
-    from routers.research_router import build_research_index_export_values
-
-    record = SimpleNamespace(
-        birth_date="2022-01-01",
-        examination_date="2026-01-01",
-        chest_standing_height=105,
-        weight=17,
-        ffm_measured_kg=13,
-        torso_length=None,
-        trunk_length=None,
-        chest_circumference_pause=52,
-        thigh_circumference=34,
-        calf_circumference=23,
-        arm_circumference_total=16,
-        settlement=None,
-        birth_place=None,
-        gender="boy",
-    )
-    result = build_research_index_export_values(record, "en")
-    expected = calculate_v6(
-        age_months=48,
-        sex="male",
-        height_cm=105,
-        weight_kg=17,
-        ffm_kg=13,
-        thigh_circ_cm=34,
-        calf_circ_cm=23,
-        upper_arm_circ_cm=16,
-    )
-    for key in ("hmai", "mii", "adi", "mcri"):
-        assert result[key] == pytest.approx(expected[key], abs=1e-10)
+def test_active_who_matches_archived_interpolation_at_fractional_age():
+    from services.growth_reference import who_z as active_who
+    for row in WORKBOOK[5][2:]:
+        args = inputs(row)
+        assert active_who("HFA", args["height_cm"], args["sex"], args["age_months"]) == who_z("HFA", args["height_cm"], args["sex"], args["age_months"])

@@ -395,6 +395,44 @@ def generate_region_based_id(
     return f"MC-{id_prefix}-{count_pa + count_rr + 1:04d}"
 
 
+def calculate_weight_summary(*, age, gender, height, weight, bmi, z_bmi, lang="uz", all_settings=None):
+    """Shared BMI category and weight targets for report exports."""
+    all_settings = all_settings or {}
+    h2 = (height / 100.0) ** 2
+    if age < 19:
+        if z_bmi < -2:
+            bmi_category = _get_bmi_cat("v_low", lang, all_settings)
+        elif z_bmi < -1:
+            bmi_category = _get_bmi_cat("low", lang, all_settings)
+        elif z_bmi <= 1:
+            bmi_category = _get_bmi_cat("normal", lang, all_settings)
+        elif z_bmi <= 2:
+            bmi_category = _get_bmi_cat("overweight", lang, all_settings)
+        else:
+            bmi_category = _get_bmi_cat("obese", lang, all_settings)
+    else:
+        if bmi < 18.5:
+            bmi_category = _get_bmi_cat("low", lang, all_settings)
+        elif bmi < 25:
+            bmi_category = _get_bmi_cat("normal", lang, all_settings)
+        elif bmi < 30:
+            bmi_category = _get_bmi_cat("overweight", lang, all_settings)
+        else:
+            bmi_category = _get_bmi_cat("obese", lang, all_settings)
+
+    ideal_weight = get_ideal_weight_by_age_and_gender(age, height, gender)
+    bmi_rng = get_bmi_range_by_age_and_gender(age, gender)
+    min_w = round(bmi_rng["min"] * h2, 1)
+    max_w = round(bmi_rng["max"] * h2, 1)
+
+    return {
+        "bmi_category": bmi_category,
+        "ideal_weight": ideal_weight,
+        "ideal_weight_range": {"min": min_w, "max": max_w},
+        "weight_diff": round(weight - ideal_weight, 1),
+    }
+
+
 def calculate_bmi(
     data: PatientData, all_settings: Dict[str, Any], lang: str = "uz"
 ) -> dict:
@@ -431,6 +469,11 @@ def calculate_bmi(
         "mahalla": data.mahalla,
         "address": data.address,
     }
+    manual_bio.update({key: getattr(data, key, None) for key in (
+        "shoulder_length", "arm_elbow_length", "thigh_length", "calf_length")})
+    manual_bio["body_composition_raw"] = (
+        data.body_composition.model_dump() if data.body_composition is not None else None
+    )
     # New Body Composition inputs pass through the canonical QC layer before
     # any compatible value reaches the unchanged legacy index engine.
     if data.body_composition is not None:
@@ -484,41 +527,16 @@ def calculate_bmi(
     )
 
     # РљР°С‚РµРіРѕСЂРёСЏ РРњРў РЅР° РѕСЃРЅРѕРІРµ Z-score (РґР»СЏ РґРµС‚РµР№) РёР»Рё СЃС‚Р°РЅРґР°СЂС‚РѕРІ Р’РћР— (РґР»СЏ РІР·СЂРѕСЃР»С‹С…)
-    z_bmi = detailed.get("z_bmi", 0)
-    if age < 19:
-        if z_bmi < -2:
-            bmi_category = _get_bmi_cat("v_low", lang, all_settings)
-        elif z_bmi < -1:
-            bmi_category = _get_bmi_cat("low", lang, all_settings)
-        elif z_bmi <= 1:
-            bmi_category = _get_bmi_cat("normal", lang, all_settings)
-        elif z_bmi <= 2:
-            bmi_category = _get_bmi_cat("overweight", lang, all_settings)
-        else:
-            bmi_category = _get_bmi_cat("obese", lang, all_settings)
-    else:
-        if bmi < 18.5:
-            bmi_category = _get_bmi_cat("low", lang, all_settings)
-        elif bmi < 25:
-            bmi_category = _get_bmi_cat("normal", lang, all_settings)
-        elif bmi < 30:
-            bmi_category = _get_bmi_cat("overweight", lang, all_settings)
-        else:
-            bmi_category = _get_bmi_cat("obese", lang, all_settings)
-
-    ideal_weight = get_ideal_weight_by_age_and_gender(age, height, gender)
-    bmi_rng = get_bmi_range_by_age_and_gender(age, gender)
-    min_w = round(bmi_rng["min"] * h2, 1)
-    max_w = round(bmi_rng["max"] * h2, 1)
+    weight_summary = calculate_weight_summary(
+        age=age, gender=gender, height=height, weight=weight, bmi=bmi,
+        z_bmi=detailed.get("z_bmi", 0), lang=lang, all_settings=all_settings,
+    )
 
     return {
         "bmi": bmi,
-        "ideal_weight": ideal_weight,
-        "ideal_weight_range": {"min": min_w, "max": max_w},
-        "weight_diff": round(weight - ideal_weight, 1),
-        "z_score": z_bmi,
+        **weight_summary,
+        "z_score": detailed.get("z_bmi", 0),
         "somatotype": detailed.get("morphological_type", "normostenik"),
-        "bmi_category": bmi_category,
         "shoulder_ratio": round((float(data.shoulder_breadth or 0) / height) * 100, 1)
         if height > 0
         else 0,
@@ -1136,13 +1154,9 @@ def _build_sport_recommendation(
     reasons = [txt["balanced"]]
 
     z_h = 0.0
-    mii = 0.0
-    hmai = 0.0
     morph_key = ""
     if isinstance(bio_data, dict):
         z_h = float(bio_data.get("z_h") or 0)
-        mii = float(bio_data.get("mii") or 0)
-        hmai = float(bio_data.get("hmai") or 0)
         morph_key = str(bio_data.get("morphological_type_key") or "").lower()
 
     if z_h >= 1.0:
@@ -1179,15 +1193,6 @@ def _build_sport_recommendation(
         scores["athletics"] += 2
         scores["wrestling"] += 1
         reasons.append(txt["harmony"])
-
-    if mii >= 80:
-        scores["football"] += 1
-        scores["gymnastics"] += 1
-        scores["wrestling"] += 1
-    if hmai >= 80:
-        scores["athletics"] += 1
-        scores["cycling"] += 1
-        reasons.append(txt["endurance"])
 
     ranked = sorted(scores, key=lambda key: (-scores[key], key))
     primary = sport_names[ranked[0]]
