@@ -17,9 +17,8 @@ CRITICAL_ATTEMPT_THRESHOLD = 10
 def get_request_ip(request: Optional[Request]) -> Optional[str]:
     if not request:
         return None
-    forwarded_for = request.headers.get("x-forwarded-for") or request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()[:64]
+    # Uvicorn resolves forwarded headers only for configured trusted proxies.
+    # Reading the raw header here would let clients spoof audit/blocking IPs.
     return (request.client.host if request.client else None)
 
 

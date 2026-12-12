@@ -40,6 +40,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -97,6 +98,7 @@ app = FastAPI(
 )
 
 app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
 
 async def security_rate_limit_handler(request: Request, exc: RateLimitExceeded):
     db = SessionLocal()
@@ -181,7 +183,15 @@ async def threat_shield_middleware(request: Request, call_next):
     else:
         content_type = (request.headers.get("content-type") or "").lower()
         if "multipart/form-data" not in content_type:
-            body = await request.body()
+            chunks = []
+            body_size = 0
+            async for chunk in request.stream():
+                body_size += len(chunk)
+                if body_size > 12 * 1024 * 1024:
+                    return JSONResponse(status_code=413, content={"detail": "Request body exceeds 12 MB"})
+                chunks.append(chunk)
+            body = b"".join(chunks)
+            request._body = body
         assessment = assess_request_threat(request, body)
 
     if assessment.should_log:
@@ -218,18 +228,6 @@ async def threat_shield_middleware(request: Request, call_next):
                 "risk_score": assessment.risk_score,
             },
         )
-
-    if body:
-        body_sent = False
-
-        async def receive():
-            nonlocal body_sent
-            if body_sent:
-                return {"type": "http.request", "body": b"", "more_body": False}
-            body_sent = True
-            return {"type": "http.request", "body": body, "more_body": False}
-
-        request._receive = receive
 
     return await call_next(request)
 @app.middleware("http")
@@ -344,6 +342,7 @@ def ensure_schema_updates():
     if "patient_analysis" in table_names:
         for col, typ in [
             ("age_total_months", "FLOAT"),
+            ("morphology_indices", "JSON"),
             ("doctor_note", "TEXT"),
             ("mahalla", "VARCHAR(150)"),
             ("parents_phone", "VARCHAR(50)"),
@@ -360,6 +359,8 @@ def ensure_schema_updates():
     if "research_records" in table_names:
         for col, typ in [
             ("ffm_measured_kg", "FLOAT"),
+            ("body_composition_raw", "JSON"),
+            ("morphology_indices", "JSON"),
             ("subject_code", "VARCHAR(80)"),
             ("measurement_sources", "JSON"),
             ("consent_confirmed", "INTEGER DEFAULT 0 NOT NULL"),
@@ -387,7 +388,8 @@ def ensure_schema_updates():
         ]:
             _add_column_if_missing("users", col, typ)
         if "plain_password" in _columns("users"):
-            pass
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE users SET plain_password = NULL WHERE plain_password IS NOT NULL"))
 
     if "role_settings" in table_names:
         privacy_column_added = _add_column_if_missing(

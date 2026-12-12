@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LinearRegression
@@ -96,6 +98,10 @@ def predict_health_risks(age: int, bmi: float, z_score: float, somatotype: str) 
 
 
 def get_ml_predictions(data: dict, lang: str = "uz") -> dict:
+    # These demo models use five synthetic examples, not a validated clinical
+    # dataset. Do not publish their percentages as patient risk by default.
+    if os.getenv("ENABLE_EXPERIMENTAL_PREDICTIONS", "false").lower() != "true":
+        return {}
     age = data.get("age", 0)
     gender = data.get("gender", "erkak")
     height = data.get("height", 0)

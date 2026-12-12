@@ -21,12 +21,7 @@ def record_audit_log(
     """
     ip_address = None
     if request:
-        # Get IP from X-Forwarded-For if behind proxy, else client.host
-        x_forwarded_for = request.headers.get("X-Forwarded-For")
-        if x_forwarded_for:
-            ip_address = x_forwarded_for.split(",")[0]
-        else:
-            ip_address = request.client.host if request.client else None
+        ip_address = request.client.host if request.client else None
 
     # Limit details to prevent overflow if it gets too long
     if details and len(details) > 1000:

@@ -31,9 +31,8 @@ def _base_result(**overrides):
 # Retain the existing composition regression coverage.
 def test_out_of_scope_indices_are_unavailable():
     result = _base_result()
-    assert result["range_check_passed"] is True
-    assert all(result[k] is None for k in ("hmai", "mii", "adi", "mcri"))
-    assert result["reference_model_version"] == "DSC_2038_HMAI_MII_ADI_MCRI_v6"
+    assert all(result["morphology_indices"][key]["value"] is None for key in ("suyomi", "smmi"))
+    assert result["reference_model_version"] == "MORPHOLOGY_SUYOMI_SMMI_v1"
 
 
 def test_automatic_composition_always_reconciles_to_total_weight():

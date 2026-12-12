@@ -1,16 +1,44 @@
 from types import SimpleNamespace
 
+import pytest
 from openpyxl import Workbook
 
 from routers.admin_router import (
     ADMIN_XLSX_REPORT_COLUMN_KEYS,
     add_admin_data_quality_sheet,
     build_admin_xlsx_body_composition_values,
+    build_admin_xlsx_index_values,
     calculate_admin_age_group,
     format_admin_age_group,
     get_admin_age_group_export_header,
 )
-from services.indices_service import calculate_age_independent_indices
+from services.indices_service import (
+    calculate_age_independent_indices,
+)
+
+
+def _index_record(**overrides):
+    values = {
+        "age": 4,
+        "age_months": 0,
+        "age_days": 0,
+        "gender": "erkak",
+        "height": 105.0,
+        "weight": 17.0,
+        "thigh_circumference": 31.0,
+        "calf_circumference": 22.0,
+        "shoulder_circumference": 17.0,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+@pytest.mark.parametrize("ffm", [None, 14, 0, -1, float("nan"), float("inf")])
+def test_admin_export_never_recalculates_historical_or_estimated_morphology(ffm):
+    result = build_admin_xlsx_index_values(_index_record(), {"ffm": ffm}, {})
+    assert result["suyomi"] is result["smmi"] is None
+    assert result["suyomi_reason"] == "legacy_record"
+    assert result["morphology_reference_version"] is None
 
 
 def test_admin_xlsx_ffm_falls_back_to_calculated_analysis_index():
@@ -67,8 +95,7 @@ def test_admin_xlsx_tbw_percent_uses_shared_anthropometry_formula():
 
     expected_tbw_litres = -21.993 + 0.406 * 45.0 + 0.209 * 150.0
     assert values["tbw_percent"] == round(expected_tbw_litres / 45.0 * 100, 1)
-    mcri_index = ADMIN_XLSX_REPORT_COLUMN_KEYS.index("mcri")
-    assert ADMIN_XLSX_REPORT_COLUMN_KEYS[mcri_index + 1] == "tbw_percent"
+    assert ADMIN_XLSX_REPORT_COLUMN_KEYS[-1] == "tbw_percent"
 
 
 def test_admin_xlsx_tbw_prefers_valid_bia_measurement():

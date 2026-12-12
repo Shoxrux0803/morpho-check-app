@@ -11,6 +11,8 @@ import math
 from copy import deepcopy
 from typing import Any, Iterable, Mapping, Optional
 
+from services.growth_reference import normalize_sex
+
 REFERENCE_NONE = "NONE"
 CONSISTENCY_TOLERANCE_KG = 0.2
 ESTIMATED_BIA_MODEL_VERSION = "MORPHOCHECK_ANTHRO_ESTIMATE_V1"
@@ -30,18 +32,8 @@ def _number(value: Any) -> Optional[float]:
 
 def _normalize_sex(value: Optional[str]) -> Optional[str]:
     """Normalize every gender spelling accepted by import and analysis flows."""
-    normalized = (value or "").strip().lower()
-    if any(
-        marker in normalized
-        for marker in ("erkak", "male", "boy", "o'g'il", "ogil", "ўғил", "мальчик")
-    ):
-        return "male"
-    if any(
-        marker in normalized
-        for marker in ("ayol", "female", "girl", "qiz", "қиз", "девочка")
-    ):
-        return "female"
-    return None
+    normalized = normalize_sex(value)
+    return normalized if normalized in {"male", "female"} else None
 
 
 def _metric(value: Optional[float], source: Optional[str] = None) -> dict[str, Any]:

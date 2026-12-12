@@ -1,5 +1,5 @@
 # Python bazaviy image
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 # Ishchi katalog
 WORKDIR /app

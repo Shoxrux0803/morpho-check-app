@@ -96,7 +96,8 @@ const NotFoundPage = () => {
             style={{
               fontSize: '9rem',
               fontWeight: 900,
-              background: 'linear-gradient(135deg, #0f766e, #14b8a6, #3b82f6)',
+              background:
+                'linear-gradient(135deg, var(--theme-primary), var(--theme-primary), #3b82f6)',
               backgroundSize: '200% auto',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
@@ -154,7 +155,8 @@ const NotFoundPage = () => {
               to="/"
               className="btn btn-primary px-4 py-2 d-flex align-items-center gap-2 rounded-pill fw-medium text-white"
               style={{
-                background: 'linear-gradient(135deg, #0f766e, #14b8a6)',
+                background:
+                  'linear-gradient(135deg, var(--theme-primary), var(--theme-primary))',
                 border: 'none',
                 boxShadow: '0 8px 20px rgba(20, 184, 166, 0.3)',
               }}

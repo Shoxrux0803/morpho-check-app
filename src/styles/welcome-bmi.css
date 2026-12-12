@@ -39,7 +39,7 @@
   border: 1px solid var(--welcome-border);
   border-radius: 20px;
   background: var(--welcome-paper);
-  box-shadow: 0 16px 48px #183f2e0a;
+  box-shadow: 0 16px 48px rgba(var(--theme-text-primary-rgb), 0.0392);
 }
 .welcome-bmi-header {
   display: flex;
@@ -58,7 +58,7 @@
   flex-shrink: 0;
   padding: 5px 10px;
   border-radius: 20px;
-  background: #23998112;
+  background: rgba(var(--theme-primary-rgb), 0.0706);
   color: var(--welcome-green);
   font-size: 10px;
   font-weight: 650;
@@ -113,7 +113,7 @@
   background: var(--welcome-green);
   box-shadow:
     0 0 0 1px var(--welcome-green),
-    0 3px 8px #14796925;
+    0 3px 8px rgba(var(--theme-primary-rgb), 0.1451);
 }
 .welcome-bmi-field input[type='range']::-moz-range-thumb {
   width: 16px;
@@ -123,7 +123,7 @@
   background: var(--welcome-green);
   box-shadow:
     0 0 0 1px var(--welcome-green),
-    0 3px 8px #14796925;
+    0 3px 8px rgba(var(--theme-primary-rgb), 0.1451);
 }
 .welcome-bmi-field input:focus-visible {
   outline: 3px solid var(--welcome-green);
@@ -145,7 +145,11 @@
   padding: 22px 12px;
   border: 1px solid var(--welcome-border);
   border-radius: 14px;
-  background: linear-gradient(135deg, #2399810c, #23998103);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--theme-primary-rgb), 0.0471),
+    rgba(var(--theme-primary-rgb), 0.0118)
+  );
 }
 .welcome-bmi-result > span:first-child {
   font-size: 11px;
@@ -191,7 +195,7 @@
   cursor: pointer;
 }
 .welcome-bmi-footer button:hover {
-  background: #2399810c;
+  background: rgba(var(--theme-primary-rgb), 0.0471);
   border-color: var(--welcome-green);
 }
 @media (max-width: 1000px) {

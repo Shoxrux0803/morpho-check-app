@@ -1,5 +1,5 @@
 // src/App.js
-import React, { Component, Suspense, useEffect, lazy } from 'react';
+import React, { Suspense, useEffect, lazy } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -23,6 +23,8 @@ import AIAssistantWidget from './components/AI/AIAssistantWidget';
 import WelcomeOverlay from './components/WelcomeOverlay';
 import FieldAssistantLocationTracker from './components/FieldAssistantLocationTracker';
 import NotFoundPage from './pages/NotFoundPage';
+import ErrorBoundary from './components/ErrorBoundary';
+import AuthSessionNotice from './components/AuthSessionNotice';
 
 const MorphoCheckPro = lazy(() => import('./pages/MorphoCheckPro'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -36,70 +38,9 @@ const PrivacyCompliancePage = lazy(
 );
 const AnalyticsDashboard = lazy(() => import('./pages/AnalyticsDashboard'));
 const MAX_VISIBLE_TOASTS = 3;
-const CHUNK_RELOAD_KEY = 'morphocheck_chunk_reload_attempted';
-
-const isChunkLoadError = (error) => {
-  const message = String(error?.message || error || '');
-  const name = String(error?.name || '');
-  return (
-    name === 'ChunkLoadError' ||
-    message.includes('Loading chunk') ||
-    message.includes('ChunkLoadError') ||
-    message.includes('Failed to fetch dynamically imported module')
-  );
-};
-
-const clearBrowserBuildCache = async () => {
-  if ('serviceWorker' in navigator) {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(
-      registrations.map((registration) => registration.unregister())
-    );
-  }
-  if ('caches' in window) {
-    const keys = await caches.keys();
-    await Promise.all(keys.map((key) => caches.delete(key)));
-  }
-};
-
-class ChunkLoadBoundary extends Component {
-  state = { chunkError: false };
-
-  static getDerivedStateFromError(error) {
-    return isChunkLoadError(error) ? { chunkError: true } : null;
-  }
-
-  componentDidMount() {
-    if (!this.state.chunkError) sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-  }
-
-  componentDidCatch(error) {
-    if (!isChunkLoadError(error)) throw error;
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') return;
-    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
-    clearBrowserBuildCache().finally(() => window.location.reload());
-  }
-
-  componentDidUpdate() {
-    if (!this.state.chunkError) sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-  }
-
-  render() {
-    if (!this.state.chunkError) return this.props.children;
-    return (
-      <div className="container py-5 text-center">
-        <h3>Ilova yangilandi</h3>
-        <p>Yangi fayllarni olish uchun sahifani qayta yuklang.</p>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => window.location.reload()}
-        >
-          Qayta yuklash
-        </button>
-      </div>
-    );
-  }
+function PageErrorBoundary({ children }) {
+  const location = useLocation();
+  return <ErrorBoundary resetKey={location.key}>{children}</ErrorBoundary>;
 }
 
 function ToastLimit() {
@@ -493,39 +434,46 @@ export default function App() {
             },
           }}
         />
-        <AuthProvider>
-          <OfflineSyncProvider>
-            <Router
-              basename={BASENAME}
-              future={{
-                v7_startTransition: true,
-                v7_relativeSplatPath: true,
-              }}
-            >
-              <ScrollToTop />
-              {/* MUI (Header) ↔ Tailwind (html.dark) sinxronizator */}
-              <ThemeSync />
-              <FieldAssistantLocationTracker />
+        <ErrorBoundary>
+          <AuthProvider>
+            <OfflineSyncProvider>
+              <Router
+                basename={BASENAME}
+                future={{
+                  v7_startTransition: true,
+                  v7_relativeSplatPath: true,
+                }}
+              >
+                <ScrollToTop />
+                {/* MUI (Header) ↔ Tailwind (html.dark) sinxronizator */}
+                <ThemeSync />
+                <FieldAssistantLocationTracker />
 
-              <div className="App d-flex flex-column min-vh-100">
-                <Header />
+                <div className="App d-flex flex-column min-vh-100">
+                  <Header />
+                  <AuthSessionNotice />
 
-                <main className="flex-grow-1">
-                  <ChunkLoadBoundary>
-                    <Suspense fallback={<PageLoader />}>
-                      <AnimatedRoutes />
-                    </Suspense>
-                  </ChunkLoadBoundary>
-                </main>
+                  <main className="flex-grow-1">
+                    <PageErrorBoundary>
+                      <Suspense fallback={<PageLoader />}>
+                        <AnimatedRoutes />
+                      </Suspense>
+                    </PageErrorBoundary>
+                  </main>
 
-                <ChatWidget />
-                <AIAssistantWidget />
+                  <ErrorBoundary>
+                    <ChatWidget />
+                  </ErrorBoundary>
+                  <ErrorBoundary>
+                    <AIAssistantWidget />
+                  </ErrorBoundary>
 
-                <ConditionalFooter />
-              </div>
-            </Router>
-          </OfflineSyncProvider>
-        </AuthProvider>
+                  <ConditionalFooter />
+                </div>
+              </Router>
+            </OfflineSyncProvider>
+          </AuthProvider>
+        </ErrorBoundary>
       </LanguageProvider>
     </MotionConfig>
   );

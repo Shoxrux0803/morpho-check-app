@@ -1,3 +1,4 @@
+import MorphologyRegionalSummary from '../MorphologyRegionalSummary';
 // src/components/Dashboard/ScientificAnalysis.js
 // SuperAdmin uchun ilmiy tahlil sahifasi — barcha ma'lumotlar bo'yicha
 import React, { useMemo } from 'react';
@@ -43,13 +44,13 @@ import {
 import { useLanguage } from '../../contexts/LanguageContext';
 
 const COLORS = {
-  primary: '#0f766e',
-  secondary: '#2563eb',
+  primary: 'var(--theme-primary)',
+  secondary: 'var(--theme-secondary)',
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
   info: '#3b82f6',
-  teal: '#14b8a6',
+  teal: 'var(--theme-primary)',
 };
 
 const SCI_TEXT = {
@@ -521,12 +522,14 @@ const GlassCard = ({ children, sx = {} }) => {
         p: 3,
         height: '100%',
         borderRadius: 2,
-        background: isDark ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.96)',
+        background: isDark
+          ? 'rgba(var(--theme-bg-paper-rgb),0.78)'
+          : 'rgba(255,255,255,0.96)',
         backdropFilter: 'blur(14px)',
         border: '1px solid',
         borderColor: isDark
           ? 'rgba(148,163,184,0.18)'
-          : 'rgba(15,118,110,0.14)',
+          : 'rgba(var(--theme-primary-rgb),0.14)',
         overflowX: 'auto',
         '&::-webkit-scrollbar': {
           height: '6px',
@@ -581,7 +584,7 @@ const SectionTitle = ({ icon, title, subtitle, badge }) => (
         label={badge}
         size="small"
         sx={{
-          bgcolor: `${COLORS.primary}18`,
+          bgcolor: `color-mix(in srgb, ${COLORS.primary} 9.41%, transparent)`,
           color: COLORS.primary,
           fontWeight: 700,
         }}
@@ -601,14 +604,16 @@ const getTooltipStyle = (isDark) => ({
     color: isDark ? '#f8fafc' : '#1e293b',
     fontSize: '13px',
     padding: '10px 14px',
-    borderLeft: isDark ? '4px solid #14b8a6' : '4px solid #0f766e',
+    borderLeft: isDark
+      ? '4px solid var(--theme-primary)'
+      : '4px solid var(--theme-primary)',
   },
   itemStyle: {
     color: isDark ? '#f1f5f9' : '#334155',
     padding: '2px 0',
   },
   labelStyle: {
-    color: isDark ? '#5eead4' : '#0f766e',
+    color: isDark ? 'var(--theme-primary)' : 'var(--theme-primary)',
     fontWeight: 800,
     marginBottom: '4px',
     fontSize: '11px',
@@ -638,7 +643,11 @@ const ZScoreBar = (props) => {
 const getCorrColor = (val) => {
   const abs = Math.abs(val);
   if (abs > 0.7)
-    return { bg: `${COLORS.primary}22`, text: COLORS.primary, weight: 800 };
+    return {
+      bg: `color-mix(in srgb, ${COLORS.primary} 13.33%, transparent)`,
+      text: COLORS.primary,
+      weight: 800,
+    };
   if (abs > 0.4) return { bg: '#10b98122', text: COLORS.success, weight: 700 };
   if (abs > 0.2) return { bg: '#f59e0b22', text: COLORS.warning, weight: 600 };
   return { bg: 'transparent', text: '#666', weight: 400 };
@@ -860,6 +869,7 @@ export default function ScientificAnalysis({ stats, loading }) {
 
   return (
     <Box>
+      <MorphologyRegionalSummary rows={stats?.morphology_by_region || []} />
       {/* Header */}
       <Box mb={4}>
         <Box
@@ -873,10 +883,10 @@ export default function ScientificAnalysis({ stats, loading }) {
             border: '1px solid',
             borderColor: isDark
               ? 'rgba(148,163,184,0.18)'
-              : 'rgba(15,118,110,0.16)',
+              : 'rgba(var(--theme-primary-rgb),0.16)',
             background: isDark
-              ? 'linear-gradient(135deg, rgba(15,118,110,0.22), rgba(37,99,235,0.12))'
-              : 'linear-gradient(135deg, rgba(15,118,110,0.10), rgba(37,99,235,0.06))',
+              ? 'linear-gradient(135deg, rgba(var(--theme-primary-rgb),0.22), rgba(37,99,235,0.12))'
+              : 'linear-gradient(135deg, rgba(var(--theme-primary-rgb),0.10), rgba(37,99,235,0.06))',
           }}
         >
           <BiotechOutlined sx={{ fontSize: 32, color: COLORS.primary }} />
@@ -1012,7 +1022,7 @@ export default function ScientificAnalysis({ stats, loading }) {
                           label={row.percentile}
                           size="small"
                           sx={{
-                            bgcolor: `${COLORS.primary}18`,
+                            bgcolor: `color-mix(in srgb, ${COLORS.primary} 9.41%, transparent)`,
                             color: COLORS.primary,
                             fontWeight: 800,
                             fontSize: '0.7rem',
@@ -1110,7 +1120,11 @@ export default function ScientificAnalysis({ stats, loading }) {
             <Box mt={1.5} display="flex" gap={1} flexWrap="wrap">
               <Typography
                 variant="caption"
-                sx={{ bgcolor: `${COLORS.primary}22`, px: 1, borderRadius: 1 }}
+                sx={{
+                  bgcolor: `color-mix(in srgb, ${COLORS.primary} 13.33%, transparent)`,
+                  px: 1,
+                  borderRadius: 1,
+                }}
               >
                 {s.strongCorr}
               </Typography>
@@ -1156,7 +1170,7 @@ export default function ScientificAnalysis({ stats, loading }) {
                         size="small"
                         sx={{
                           fontSize: '0.65rem',
-                          bgcolor: `${group.color}22`,
+                          bgcolor: `color-mix(in srgb, ${group.color} 13.33%, transparent)`,
                           color: group.color,
                         }}
                       />
@@ -1175,7 +1189,7 @@ export default function ScientificAnalysis({ stats, loading }) {
                     sx={{
                       height: 10,
                       borderRadius: 5,
-                      bgcolor: `${group.color}18`,
+                      bgcolor: `color-mix(in srgb, ${group.color} 9.41%, transparent)`,
                       '& .MuiLinearProgress-bar': {
                         bgcolor: group.color,
                         borderRadius: 5,
@@ -1254,7 +1268,7 @@ export default function ScientificAnalysis({ stats, loading }) {
                       type="monotone"
                       dataKey="count"
                       name={s.analysesCount}
-                      fill={`${COLORS.primary}33`}
+                      fill={`color-mix(in srgb, ${COLORS.primary} 20.00%, transparent)`}
                       stroke={COLORS.primary}
                       strokeWidth={2}
                     />

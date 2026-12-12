@@ -1,5 +1,5 @@
 // src/theme/muiTheme.js
-import { createTheme } from '@mui/material/styles';
+import { alpha, createTheme, darken, lighten } from '@mui/material/styles';
 import Grow from '@mui/material/Grow';
 
 export const THEME_VARIANTS = ['neo', 'ocean', 'sunset', 'minimal'];
@@ -36,7 +36,7 @@ export const getVariantColors = (isDark, variant = 'neo') => {
         'radial-gradient(40rem 40rem at 0% -10%, rgba(0,212,255,.08), transparent), radial-gradient(30rem 30rem at 100% -20%, rgba(100,255,218,.06), transparent)',
     },
     sunset: {
-      primary: isDark ? '#ffad60' : '#ff6f61',
+      primary: isDark ? '#ffad60' : '#c24d40',
       secondary: isDark ? '#ffd166' : '#ffa41b',
       bgDefault: isDark ? '#1a1418' : '#fff7f3',
       bgPaper: isDark ? '#22191f' : '#ffffff',
@@ -63,7 +63,28 @@ export const getVariantColors = (isDark, variant = 'neo') => {
     },
   };
 
-  return variants[variant] || variants.neo;
+  const colors = variants[variant] || variants.neo;
+  return {
+    ...colors,
+    bgPaper: isDark ? colors.bgPaper : lighten(colors.primary, 0.985),
+    textPrimary: isDark
+      ? lighten(colors.primary, 0.88)
+      : darken(colors.primary, 0.78),
+    textSecondary: isDark
+      ? lighten(colors.secondary, 0.56)
+      : darken(colors.secondary, 0.4),
+    border: alpha(colors.primary, isDark ? 0.22 : 0.16),
+    field: isDark
+      ? lighten(colors.bgDefault, 0.035)
+      : lighten(colors.primary, 0.96),
+    soft: alpha(colors.primary, isDark ? 0.13 : 0.08),
+    primaryHover: isDark
+      ? lighten(colors.primary, 0.12)
+      : darken(colors.primary, 0.18),
+    heroAccent: lighten(colors.primary, 0.75),
+    onPrimary: isDark ? '#101820' : '#ffffff',
+    hero: `linear-gradient(135deg, ${darken(colors.primary, 0.7)}, ${darken(colors.primary, 0.3)} 55%, ${darken(colors.secondary, 0.45)})`,
+  };
 };
 
 export const makeTheme = (mode = 'light', variant = 'neo') => {
@@ -71,13 +92,9 @@ export const makeTheme = (mode = 'light', variant = 'neo') => {
   const colors = getVariantColors(isDark, variant);
 
   const liquidGlass = {
-    surface: isDark
-      ? 'linear-gradient(135deg, rgba(25, 32, 48, 0.58), rgba(8, 13, 25, 0.34))'
-      : 'linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.20))',
-    surfaceStrong: isDark
-      ? 'linear-gradient(135deg, rgba(25, 34, 52, 0.96), rgba(8, 13, 25, 0.92))'
-      : 'linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.90))',
-    tint: isDark ? 'rgba(96, 165, 250, 0.12)' : 'rgba(14, 165, 233, 0.08)',
+    surface: `linear-gradient(135deg, ${alpha(colors.bgPaper, 0.58)}, ${alpha(colors.bgDefault, 0.34)})`,
+    surfaceStrong: `linear-gradient(135deg, ${alpha(colors.bgPaper, 0.98)}, ${alpha(colors.bgDefault, 0.96)})`,
+    tint: alpha(colors.primary, isDark ? 0.12 : 0.08),
     border: isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(255, 255, 255, 0.64)',
     borderSoft: isDark
       ? 'rgba(255, 255, 255, 0.14)'
@@ -138,11 +155,11 @@ export const makeTheme = (mode = 'light', variant = 'neo') => {
         dark: isDark ? `${colors.info}CC` : `${colors.info}CC`,
       },
       text: {
-        primary: isDark ? '#eaeef2' : '#1a1a1a',
-        secondary: isDark ? '#aab3c5' : '#555',
+        primary: colors.textPrimary,
+        secondary: colors.textSecondary,
         disabled: isDark ? '#6b7280' : '#9ca3af',
       },
-      divider: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+      divider: colors.border,
     },
     shape: {
       borderRadius: 14,
@@ -206,9 +223,7 @@ export const makeTheme = (mode = 'light', variant = 'neo') => {
       MuiCssBaseline: {
         styleOverrides: {
           body: {
-            backgroundImage: isDark
-              ? `${colors.auraDark}, radial-gradient(circle at 84% 16%, rgba(236,72,153,0.13), transparent 30%), radial-gradient(circle at 72% 82%, rgba(251,191,36,0.10), transparent 34%)`
-              : `${colors.auraLight}, radial-gradient(circle at 15% 20%, rgba(107,213,255,0.30), transparent 28%), radial-gradient(circle at 85% 15%, rgba(255,179,223,0.28), transparent 30%), radial-gradient(circle at 70% 80%, rgba(255,210,122,0.24), transparent 35%)`,
+            backgroundImage: isDark ? colors.auraDark : colors.auraLight,
             backgroundAttachment: 'fixed',
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
@@ -236,16 +251,16 @@ export const makeTheme = (mode = 'light', variant = 'neo') => {
             WebkitBackdropFilter: liquidGlass.blur,
             backdropFilter: liquidGlass.blur,
             backgroundColor: isDark
-              ? 'rgba(12, 18, 32, 0.58)'
-              : 'rgba(255, 255, 255, 0.42)',
+              ? alpha(colors.bgPaper, 0.78)
+              : alpha(colors.bgPaper, 0.78),
             boxShadow: liquidGlass.shadow,
             borderBottom: `1px solid ${liquidGlass.border}`,
             transition: 'all 0.3s ease',
           },
           colorDefault: {
             backgroundColor: isDark
-              ? 'rgba(12, 18, 32, 0.58)'
-              : 'rgba(255, 255, 255, 0.42)',
+              ? alpha(colors.bgPaper, 0.78)
+              : alpha(colors.bgPaper, 0.78),
           },
         },
       },
@@ -483,36 +498,20 @@ export const makeTheme = (mode = 'light', variant = 'neo') => {
             border: `1px solid ${liquidGlass.borderSoft}`,
           },
           standardSuccess: {
-            backgroundColor: isDark
-              ? 'rgba(0, 209, 178, 0.1)'
-              : 'rgba(0, 184, 148, 0.1)',
-            borderColor: isDark
-              ? 'rgba(0, 209, 178, 0.3)'
-              : 'rgba(0, 184, 148, 0.3)',
+            backgroundColor: alpha(colors.success, 0.1),
+            borderColor: alpha(colors.success, 0.3),
           },
           standardError: {
-            backgroundColor: isDark
-              ? 'rgba(232, 67, 147, 0.1)'
-              : 'rgba(231, 76, 60, 0.1)',
-            borderColor: isDark
-              ? 'rgba(232, 67, 147, 0.3)'
-              : 'rgba(231, 76, 60, 0.3)',
+            backgroundColor: alpha(colors.error, 0.1),
+            borderColor: alpha(colors.error, 0.3),
           },
           standardWarning: {
-            backgroundColor: isDark
-              ? 'rgba(253, 203, 110, 0.1)'
-              : 'rgba(243, 156, 18, 0.1)',
-            borderColor: isDark
-              ? 'rgba(253, 203, 110, 0.3)'
-              : 'rgba(243, 156, 18, 0.3)',
+            backgroundColor: alpha(colors.warning, 0.1),
+            borderColor: alpha(colors.warning, 0.3),
           },
           standardInfo: {
-            backgroundColor: isDark
-              ? 'rgba(116, 185, 255, 0.1)'
-              : 'rgba(52, 152, 219, 0.1)',
-            borderColor: isDark
-              ? 'rgba(116, 185, 255, 0.3)'
-              : 'rgba(52, 152, 219, 0.3)',
+            backgroundColor: alpha(colors.info, 0.1),
+            borderColor: alpha(colors.info, 0.3),
           },
         },
       },

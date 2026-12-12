@@ -13,10 +13,10 @@ logger = logging.getLogger(__name__)
 
 # ClickHouse sozlamalari
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
-CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
+CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "9000"))
 CLICKHOUSE_DB = os.getenv("CLICKHOUSE_DB", "morphocheck_analytics")
 CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "morpho")
-CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "morpho_click_2024")
+CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "")
 
 _clickhouse_client = None
 
@@ -32,7 +32,7 @@ def get_clickhouse_client():
 
         _clickhouse_client = Client(
             host=CLICKHOUSE_HOST,
-            port=9000,  # Native protocol
+            port=CLICKHOUSE_PORT,
             database=CLICKHOUSE_DB,
             user=CLICKHOUSE_USER,
             password=CLICKHOUSE_PASSWORD,
@@ -44,7 +44,7 @@ def get_clickhouse_client():
             },
         )
         logger.info(
-            "ClickHouse ga ulandi: %s:%s/%s", CLICKHOUSE_HOST, 9000, CLICKHOUSE_DB
+            "ClickHouse ga ulandi: %s:%s/%s", CLICKHOUSE_HOST, CLICKHOUSE_PORT, CLICKHOUSE_DB
         )
         return _clickhouse_client
     except ImportError:
@@ -177,7 +177,7 @@ def query_clickhouse(sql: str, params: dict | None = None) -> list[dict]:
             return []
         rows, cols = client.execute(sql, params or {}, with_column_types=True)
         col_names = [c[0] for c in cols]
-        return [dict(zip(col_names, row)) for row in rows]
+        return [dict(zip(col_names, row, strict=False)) for row in rows]
     except Exception as e:
         logger.warning("ClickHouse query xatosi: %s | SQL: %s", e, sql[:200])
         return []

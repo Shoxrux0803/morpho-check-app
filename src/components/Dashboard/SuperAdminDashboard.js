@@ -53,20 +53,20 @@ import { getLocalizedLocationLabel } from '../../utils/locationI18n';
 import { SUPERADMIN_DASH_TEXT } from './superAdminDashI18n';
 
 const COLORS = {
-  primary: '#0f766e',
-  secondary: '#2563eb',
+  primary: 'var(--theme-primary)',
+  secondary: '#5876a8',
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
-  info: '#3b82f6',
-  teal: '#14b8a6',
-  rose: '#f43f5e',
+  info: '#4d88a8',
+  teal: 'var(--theme-primary)',
+  rose: '#dc8292',
   indigo: '#6366f1',
   purple: '#8b5cf6',
   ink: '#0f172a',
 };
 
-const PIE_COLORS = ['#3b82f6', '#f43f5e', '#14b8a6', '#8b5cf6', '#10b981'];
+const PIE_COLORS = ['#559a98', '#88abbf', '#a69bc1', '#dbac84', '#87b99c'];
 
 const REGION_CANONICAL_ALIASES = {
   '\u0430\u043d\u0434\u0438\u0436\u0430\u043d\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c':
@@ -121,8 +121,7 @@ const GlassCard = ({ children, sx = {}, hover = true }) => {
       whileHover={
         hover
           ? {
-              y: -4,
-              scale: 1.006,
+              y: -2,
               transition: { duration: 0.2 },
             }
           : {}
@@ -130,23 +129,24 @@ const GlassCard = ({ children, sx = {}, hover = true }) => {
       style={{ height: '100%', width: '100%' }}
     >
       <Paper
+        className="sa-surface"
         elevation={0}
         sx={{
           p: 3,
           height: '100%',
           width: '100%',
-          borderRadius: 3,
+          borderRadius: '18px',
           background: isDark
-            ? 'linear-gradient(135deg, rgba(15,23,42,0.85) 0%, rgba(30,41,59,0.78) 100%)'
+            ? 'linear-gradient(135deg, rgba(var(--theme-bg-paper-rgb),0.85) 0%, rgba(var(--theme-bg-paper-rgb),0.78) 100%)'
             : 'linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.92) 100%)',
           backdropFilter: 'blur(16px)',
           border: '1px solid',
           borderColor: isDark
             ? 'rgba(148,163,184,0.18)'
-            : 'rgba(15,118,110,0.14)',
+            : 'rgba(var(--theme-primary-rgb),0.14)',
           boxShadow: isDark
             ? '0 18px 45px rgba(0,0,0,0.28)'
-            : '0 16px 44px rgba(15,23,42,0.07)',
+            : '0 16px 44px rgba(var(--theme-bg-paper-rgb),0.07)',
           transition: 'all 0.2s ease',
           overflowX: 'auto',
           ...sx,
@@ -160,6 +160,7 @@ const GlassCard = ({ children, sx = {}, hover = true }) => {
 
 const SectionTitle = ({ icon, title, subtitle, badge }) => (
   <Box
+    className="sa-section-title"
     display="flex"
     alignItems="flex-start"
     justifyContent="space-between"
@@ -180,497 +181,135 @@ const SectionTitle = ({ icon, title, subtitle, badge }) => (
   </Box>
 );
 
-// 1. SuperAdmin Command Center Hero Banner
-const SuperAdminHeroBanner = ({
-  t,
-  isDark,
-  totalRecords,
-  activeTab,
-  onTabChange,
-}) => (
-  <Box
-    sx={{
-      p: { xs: 2.5, md: 3.5 },
-      width: '100%',
-      borderRadius: 4,
-      background: isDark
-        ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f766e 100%)'
-        : 'linear-gradient(135deg, #0f766e 0%, #115e59 50%, #1e40af 100%)',
-      color: '#fff',
-      boxShadow: isDark
-        ? '0 20px 48px rgba(0,0,0,0.45)'
-        : '0 20px 48px rgba(15,118,110,0.24)',
-      position: 'relative',
-      overflow: 'hidden',
-    }}
-  >
-    {/* Background Decorative Gradient Orb */}
-    <Box
-      sx={{
-        position: 'absolute',
-        top: -60,
-        right: -60,
-        width: 320,
-        height: 320,
-        borderRadius: '50%',
-        background:
-          'radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 70%)',
-        pointerEvents: 'none',
-      }}
-    />
-
-    <Stack
-      direction={{ xs: 'column', md: 'row' }}
-      justifyContent="space-between"
-      alignItems={{ xs: 'flex-start', md: 'center' }}
-      spacing={3}
-      sx={{ position: 'relative', zIndex: 1 }}
-    >
-      <Box>
-        <Stack direction="row" spacing={1.2} alignItems="center" mb={1}>
-          <Chip
-            label={t.nationalControl}
-            size="small"
-            sx={{
-              bgcolor: 'rgba(255,255,255,0.18)',
-              color: '#fff',
-              fontWeight: 800,
-              fontSize: '0.72rem',
-              backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.25)',
-            }}
-          />
-        </Stack>
-        <Stack
-          direction="row"
-          spacing={1.5}
-          alignItems="center"
-          flexWrap="wrap"
-          gap={1}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'rgba(255,255,255,0.88)',
-              maxWidth: 680,
-              fontWeight: 500,
-            }}
-          >
-            {t.subtitle}
-          </Typography>
-          <Chip
-            size="small"
-            label={t.systemStatus}
-            sx={{
-              height: 22,
-              fontWeight: 800,
-              fontSize: '0.68rem',
-              bgcolor: 'rgba(16,185,129,0.22)',
-              color: '#a7f3d0',
-              border: '1px solid rgba(16,185,129,0.4)',
-            }}
-          />
-        </Stack>
+// The overview keeps the primary metrics visible before detailed charts.
+const SuperAdminHeroBanner = ({ t, totalRecords, activeTab, onTabChange }) => (
+  <Box className="sa-overview-hero">
+    <Box className="sa-hero-copy">
+      <Typography className="sa-eyebrow">
+        <span />
+        {t.nationalControl}
+      </Typography>
+      <Typography component="h2" className="sa-hero-title">
+        {t.title}
+      </Typography>
+      <Typography className="sa-hero-description">{t.subtitle}</Typography>
+    </Box>
+    <Box className="sa-hero-records">
+      <Box className="sa-hero-orbit" aria-hidden="true">
+        <i />
+        <i />
+        <i />
       </Box>
-
-      {/* National Section Tabs */}
-      <Stack
-        direction="row"
-        spacing={1}
-        flexWrap="wrap"
-        sx={{
-          bgcolor: 'rgba(0,0,0,0.24)',
-          p: 0.6,
-          borderRadius: 3,
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255,255,255,0.15)',
-        }}
-      >
-        {[
-          { id: 'all', label: t.tabAll },
-          { id: 'regions', label: t.tabRegions },
-          { id: 'somato', label: t.tabSomato },
-          { id: 'admins', label: t.tabAdmins },
-        ].map((tabItem) => {
-          const active = activeTab === tabItem.id;
-          return (
-            <Box
-              key={tabItem.id}
-              onClick={() => onTabChange(tabItem.id)}
-              sx={{
-                px: 2,
-                py: 0.8,
-                borderRadius: 2.2,
-                cursor: 'pointer',
-                bgcolor: active ? 'rgba(255,255,255,0.95)' : 'transparent',
-                color: active ? COLORS.primary : 'rgba(255,255,255,0.85)',
-                fontWeight: active ? 800 : 600,
-                fontSize: '0.82rem',
-                transition: 'all 0.2s ease',
-                boxShadow: active ? '0 4px 12px rgba(0,0,0,0.15)' : 'none',
-                '&:hover': {
-                  bgcolor: active
-                    ? 'rgba(255,255,255,0.95)'
-                    : 'rgba(255,255,255,0.12)',
-                },
-              }}
-            >
-              {tabItem.label}
-            </Box>
-          );
-        })}
-      </Stack>
-    </Stack>
+      <Typography className="sa-hero-record-value">
+        {totalRecords.toLocaleString()}
+      </Typography>
+      <Typography className="sa-hero-record-label">{t.recordsLabel}</Typography>
+    </Box>
+    <Box className="sa-overview-tabs" role="tablist" aria-label={t.title}>
+      {[
+        { id: 'all', label: t.tabAll },
+        { id: 'regions', label: t.tabRegions },
+        { id: 'somato', label: t.tabSomato },
+        { id: 'admins', label: t.tabAdmins },
+      ].map((tab) => (
+        <Box
+          component="button"
+          type="button"
+          role="tab"
+          key={tab.id}
+          id={`sa-overview-${tab.id}`}
+          aria-selected={activeTab === tab.id}
+          aria-controls="sa-analytics-panel"
+          tabIndex={activeTab === tab.id ? 0 : -1}
+          onKeyDown={(event) => {
+            const ids = ['all', 'regions', 'somato', 'admins'];
+            const index = ids.indexOf(activeTab);
+            let next;
+            if (event.key === 'ArrowRight') next = (index + 1) % ids.length;
+            else if (event.key === 'ArrowLeft')
+              next = (index + ids.length - 1) % ids.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = ids.length - 1;
+            if (next !== undefined) {
+              event.preventDefault();
+              onTabChange(ids[next]);
+              document.getElementById(`sa-overview-${ids[next]}`)?.focus();
+            }
+          }}
+          onClick={() => onTabChange(tab.id)}
+        >
+          {tab.label}
+        </Box>
+      ))}
+    </Box>
   </Box>
 );
 
-// 2. 6 PRO-Level SuperAdmin 3D-Glass Summary KPI Cards across full width
-const SuperAdminKpiSummary = ({ t, isDark, summaryData }) => (
-  <Grid container spacing={2.5}>
-    {/* 1. Total Analyses */}
-    <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }} sx={{ display: 'flex' }}>
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.totalAnalyses}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{ mt: 0.5, color: COLORS.primary }}
-            >
-              {summaryData.totalAnalyses.toLocaleString()}
-            </Typography>
+const SuperAdminKpiSummary = ({ t, summaryData }) => {
+  const cards = [
+    {
+      label: t.totalAnalyses,
+      value: summaryData.totalAnalyses.toLocaleString(),
+      note: t.allTime,
+      icon: <ScienceOutlined />,
+      color: 'teal',
+    },
+    {
+      label: t.todayAnalyses,
+      value: summaryData.todayAnalyses,
+      note: t.today,
+      icon: <DateRangeOutlined />,
+      color: 'blue',
+    },
+    {
+      label: t.activeRegions,
+      value: `${summaryData.activeRegionsCount} / 14`,
+      note: t.allProvinces,
+      icon: <FmdGoodOutlined />,
+      color: 'teal',
+    },
+    {
+      label: t.weeklyGrowth,
+      value: `${summaryData.weeklyGrowth >= 0 ? '+' : ''}${summaryData.weeklyGrowth}%`,
+      note: t.thisWeek,
+      icon: <TrendingUp />,
+      color: summaryData.weeklyGrowth >= 0 ? 'green' : 'rose',
+    },
+    {
+      label: t.totalAdmins,
+      value: summaryData.totalAdmins,
+      note: t.admins,
+      icon: <PersonAdd />,
+      color: 'violet',
+    },
+    {
+      label: t.nationalAvgBmi,
+      value: Number.isFinite(Number(summaryData.avgBmi))
+        ? Number(summaryData.avgBmi).toFixed(1)
+        : '—',
+      note: t.systemWide,
+      icon: <MonitorWeightOutlined />,
+      color: 'amber',
+    },
+  ];
+  return (
+    <Box className="sa-metrics">
+      {cards.map((card) => (
+        <Box key={card.label} className="sa-metric" data-accent={card.color}>
+          <Box className="sa-metric-top">
+            <Typography className="sa-metric-label">{card.label}</Typography>
+            <Box className="sa-metric-icon">{card.icon}</Box>
           </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: isDark
-                ? 'rgba(20,184,166,0.15)'
-                : 'rgba(15,118,110,0.1)',
-              color: COLORS.primary,
-            }}
-          >
-            <ScienceOutlined />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.allTime}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(15,118,110,0.12)',
-            color: COLORS.primary,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-
-    {/* 2. Today's Analyses */}
-    <Grid
-      size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
-      xs={12}
-      sm={6}
-      md={4}
-      lg={2}
-      sx={{ display: 'flex' }}
-    >
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.todayAnalyses}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{ mt: 0.5, color: COLORS.indigo }}
-            >
-              {summaryData.todayAnalyses}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: 'rgba(99,102,241,0.15)',
-              color: COLORS.indigo,
-            }}
-          >
-            <DateRangeOutlined />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.today}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(99,102,241,0.15)',
-            color: COLORS.indigo,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-
-    {/* 3. Active Regions */}
-    <Grid
-      size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
-      xs={12}
-      sm={6}
-      md={4}
-      lg={2}
-      sx={{ display: 'flex' }}
-    >
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.activeRegions || 'Faol hududlar'}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{ mt: 0.5, color: COLORS.teal }}
-            >
-              {summaryData.activeRegionsCount || 14} / 14
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: 'rgba(20,184,166,0.15)',
-              color: COLORS.teal,
-            }}
-          >
-            <FmdGoodOutlined />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.allProvinces || '14 ta hudud'}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(20,184,166,0.15)',
-            color: COLORS.teal,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-
-    {/* 4. Weekly Growth */}
-    <Grid
-      size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
-      xs={12}
-      sm={6}
-      md={4}
-      lg={2}
-      sx={{ display: 'flex' }}
-    >
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.weeklyGrowth}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{
-                mt: 0.5,
-                color:
-                  summaryData.weeklyGrowth >= 0 ? COLORS.success : COLORS.error,
-              }}
-            >
-              {summaryData.weeklyGrowth >= 0
-                ? `+${summaryData.weeklyGrowth}%`
-                : `${summaryData.weeklyGrowth}%`}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: 'rgba(16,185,129,0.15)',
-              color: COLORS.success,
-            }}
-          >
-            <TrendingUp />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.comparedToPrevWeek}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(16,185,129,0.15)',
-            color: COLORS.success,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-
-    {/* 5. Total Admins */}
-    <Grid
-      size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
-      xs={12}
-      sm={6}
-      md={4}
-      lg={2}
-      sx={{ display: 'flex' }}
-    >
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.totalAdmins}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{ mt: 0.5, color: COLORS.purple }}
-            >
-              {summaryData.totalAdmins}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: 'rgba(139,92,246,0.15)',
-              color: COLORS.purple,
-            }}
-          >
-            <PersonAdd />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.activeAdmins || 'Faol'}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(139,92,246,0.15)',
-            color: COLORS.purple,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-
-    {/* 6. System Avg BMI */}
-    <Grid
-      size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
-      xs={12}
-      sm={6}
-      md={4}
-      lg={2}
-      sx={{ display: 'flex' }}
-    >
-      <GlassCard hover>
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          mb={1.5}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              fontWeight={700}
-              color="text.secondary"
-            >
-              {t.nationalAvgBmi}
-            </Typography>
-            <Typography
-              variant="h4"
-              fontWeight={900}
-              sx={{ mt: 0.5, color: COLORS.warning }}
-            >
-              {summaryData.avgBmi}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              p: 1.2,
-              borderRadius: 2.5,
-              bgcolor: 'rgba(245,158,11,0.15)',
-              color: COLORS.warning,
-            }}
-          >
-            <MonitorWeightOutlined />
-          </Box>
-        </Stack>
-        <Chip
-          size="small"
-          label={t.systemWide}
-          sx={{
-            height: 20,
-            fontSize: '0.7rem',
-            fontWeight: 800,
-            bgcolor: 'rgba(245,158,11,0.15)',
-            color: COLORS.warning,
-          }}
-        />
-      </GlassCard>
-    </Grid>
-  </Grid>
-);
+          <Typography className="sa-metric-value">{card.value}</Typography>
+          <Typography className="sa-metric-note">
+            <span />
+            {card.note}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+};
 
 // 3. SuperAdmin AI Governance & Clinical Intelligence Advisor
 const SuperAdminAiAdvisorCard = ({
@@ -684,19 +323,26 @@ const SuperAdminAiAdvisorCard = ({
   const [tabIdx, setTabIdx] = useState(0);
 
   return (
-    <GlassCard>
+    <GlassCard sx={{ minWidth: 0 }}>
       <Stack
+        className="sa-advisor-header"
         direction="row"
         justifyContent="space-between"
         alignItems="center"
         mb={2}
       >
-        <Stack direction="row" spacing={1.2} alignItems="center">
+        <Stack
+          className="sa-advisor-heading"
+          direction="row"
+          spacing={1.2}
+          alignItems="center"
+        >
           <Box
             sx={{
               p: 1,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+              background:
+                'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
               color: '#fff',
               display: 'flex',
             }}
@@ -704,7 +350,11 @@ const SuperAdminAiAdvisorCard = ({
             <BiotechOutlined fontSize="small" />
           </Box>
           <Box>
-            <Typography variant="h6" fontWeight={800}>
+            <Typography
+              className="sa-advisor-title"
+              variant="h6"
+              fontWeight={800}
+            >
               {t.aiTitle}
             </Typography>
             <Typography variant="caption" color="text.secondary">
@@ -713,18 +363,23 @@ const SuperAdminAiAdvisorCard = ({
           </Box>
         </Stack>
         <Chip
+          className="sa-advisor-badge"
           label="REPUBLIC AI ENGINE"
           size="small"
           sx={{
             fontWeight: 800,
             fontSize: '0.68rem',
-            bgcolor: isDark ? 'rgba(20,184,166,0.18)' : 'rgba(15,118,110,0.12)',
+            bgcolor: isDark
+              ? 'rgba(var(--theme-primary-rgb),0.18)'
+              : 'rgba(var(--theme-primary-rgb),0.12)',
             color: COLORS.primary,
           }}
         />
       </Stack>
 
       <Tabs
+        variant="scrollable"
+        scrollButtons="auto"
         value={tabIdx}
         onChange={(_, val) => setTabIdx(val)}
         sx={{
@@ -745,7 +400,7 @@ const SuperAdminAiAdvisorCard = ({
         <Tab label={t.aiTabActivity} />
       </Tabs>
 
-      <Box sx={{ minHeight: 70 }}>
+      <Box className="sa-advisor-body" sx={{ minHeight: 36 }}>
         {tabIdx === 0 && (
           <Stack spacing={1.2}>
             <Stack direction="row" spacing={1.2} alignItems="flex-start">
@@ -804,6 +459,7 @@ export default function SuperAdminDashboard({
   analyses = [],
   users = [],
   loading = false,
+  filterControls = null,
 }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -1083,18 +739,23 @@ export default function SuperAdminDashboard({
   const showAdmins = activeTab === 'all' || activeTab === 'admins';
 
   return (
-    <Stack spacing={3.5} sx={{ width: '100%', overflowX: 'hidden' }}>
+    <Stack
+      className="sa-dashboard"
+      spacing={2.5}
+      sx={{ width: '100%', minWidth: 0 }}
+    >
       {/* 1. SuperAdmin National Command Hero Banner */}
       <SuperAdminHeroBanner
         t={t}
-        isDark={isDark}
         totalRecords={summaryData.totalAnalyses}
         activeTab={activeTab}
         onTabChange={setActiveTab}
       />
 
       {/* 2. 6 PRO-Level 3D-Glass Summary KPI Cards across full width */}
-      <SuperAdminKpiSummary t={t} isDark={isDark} summaryData={summaryData} />
+      <SuperAdminKpiSummary t={t} summaryData={summaryData} />
+
+      {filterControls}
 
       {/* 3. AI Governance & Clinical Intelligence Advisor */}
       <SuperAdminAiAdvisorCard
@@ -1106,392 +767,412 @@ export default function SuperAdminDashboard({
         adminsCount={summaryData.totalAdmins}
       />
 
-      {/* 4. High-Risk Regions Matrix & Monthly Growth Area Chart (100% full width row) */}
-      {showRegions && (
-        <Grid container spacing={3}>
-          {/* High-Risk Regions Matrix (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={<FmdGoodOutlined sx={{ color: COLORS.error }} />}
-                title={t.riskRegions}
-                subtitle={t.riskRegionsSub}
-              />
-              <Stack spacing={2.2} mt={1}>
-                {riskRegionsData.length > 0 ? (
-                  riskRegionsData.map((item, idx) => (
-                    <Box key={idx}>
-                      <Stack
-                        direction="row"
-                        justifyContent="space-between"
-                        alignItems="center"
-                        mb={0.5}
-                      >
-                        <Typography variant="body2" fontWeight={700}>
-                          {item.label}
-                        </Typography>
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            fontWeight={600}
-                          >
-                            {item.total} {t.patientsCount}
+      <Box
+        id="sa-analytics-panel"
+        role="tabpanel"
+        aria-labelledby={`sa-overview-${activeTab}`}
+        className="sa-analytics-charts"
+      >
+        {/* 4. High-Risk Regions Matrix & Monthly Growth Area Chart (100% full width row) */}
+        {showRegions && (
+          <Grid container spacing={3}>
+            {/* High-Risk Regions Matrix (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={<FmdGoodOutlined sx={{ color: COLORS.error }} />}
+                  title={t.riskRegions}
+                  subtitle={t.riskRegionsSub}
+                />
+                <Stack spacing={2.2} mt={1}>
+                  {riskRegionsData.length > 0 ? (
+                    riskRegionsData.map((item, idx) => (
+                      <Box className="sa-region-row" key={idx}>
+                        <Stack
+                          direction="row"
+                          justifyContent="space-between"
+                          alignItems="center"
+                          mb={0.5}
+                        >
+                          <Typography variant="body2" fontWeight={700}>
+                            {item.label}
                           </Typography>
-                          <Chip
-                            size="small"
-                            label={`${item.riskPercent}% ${t.riskLevel}`}
-                            sx={{
-                              height: 20,
-                              fontSize: '0.68rem',
-                              fontWeight: 800,
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            alignItems="center"
+                          >
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              fontWeight={600}
+                            >
+                              {item.total} {t.recordsLabel}
+                            </Typography>
+                            <Chip
+                              size="small"
+                              label={`${item.riskPercent}% ${t.risk}`}
+                              sx={{
+                                height: 20,
+                                fontSize: '0.68rem',
+                                fontWeight: 800,
+                                bgcolor:
+                                  item.riskPercent > 20
+                                    ? 'rgba(239,68,68,0.15)'
+                                    : 'rgba(245,158,11,0.15)',
+                                color:
+                                  item.riskPercent > 20
+                                    ? COLORS.error
+                                    : COLORS.warning,
+                              }}
+                            />
+                          </Stack>
+                        </Stack>
+                        <LinearProgress
+                          variant="determinate"
+                          value={Math.min(100, item.riskPercent * 3)}
+                          sx={{
+                            height: 7,
+                            borderRadius: 4,
+                            bgcolor: isDark
+                              ? 'rgba(255,255,255,0.08)'
+                              : 'rgba(0,0,0,0.06)',
+                            '& .MuiLinearProgress-bar': {
+                              borderRadius: 4,
                               bgcolor:
-                                item.riskPercent > 20
-                                  ? 'rgba(239,68,68,0.15)'
-                                  : 'rgba(245,158,11,0.15)',
-                              color:
                                 item.riskPercent > 20
                                   ? COLORS.error
                                   : COLORS.warning,
-                            }}
+                            },
+                          }}
+                        />
+                      </Box>
+                    ))
+                  ) : (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      textAlign="center"
+                      py={3}
+                    >
+                      {t.noData || "Ma'lumotlar mavjud emas"}
+                    </Typography>
+                  )}
+                </Stack>
+              </GlassCard>
+            </Grid>
+
+            {/* Monthly Growth Trajectory (Area Chart) (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={<TrendingUp sx={{ color: COLORS.info }} />}
+                  title={t.monthlyDynamics}
+                  subtitle={t.monthlyDynamicsSub}
+                />
+                <Box height={280}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={monthlyDynamicsData}
+                      margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient
+                          id="superColorCount"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="5%"
+                            stopColor={COLORS.info}
+                            stopOpacity={0.4}
                           />
-                        </Stack>
-                      </Stack>
-                      <LinearProgress
-                        variant="determinate"
-                        value={Math.min(100, item.riskPercent * 3)}
-                        sx={{
-                          height: 7,
-                          borderRadius: 4,
-                          bgcolor: isDark
-                            ? 'rgba(255,255,255,0.08)'
-                            : 'rgba(0,0,0,0.06)',
-                          '& .MuiLinearProgress-bar': {
-                            borderRadius: 4,
-                            bgcolor:
-                              item.riskPercent > 20
-                                ? COLORS.error
-                                : COLORS.warning,
-                          },
+                          <stop
+                            offset="95%"
+                            stopColor={COLORS.info}
+                            stopOpacity={0.0}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={
+                          isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+                        }
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="month"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
                         }}
                       />
-                    </Box>
-                  ))
-                ) : (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    textAlign="center"
-                    py={3}
-                  >
-                    {t.noData || "Ma'lumotlar mavjud emas"}
-                  </Typography>
-                )}
-              </Stack>
-            </GlassCard>
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
+                        }}
+                      />
+                      <ReTooltip
+                        contentStyle={{
+                          background: isDark
+                            ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
+                            : 'rgba(255,255,255,0.96)',
+                          borderRadius: 12,
+                          border: '1px solid rgba(59,130,246,0.2)',
+                        }}
+                      />
+                      <Area
+                        isAnimationActive={false}
+                        type="monotone"
+                        dataKey="analyses"
+                        name={t.analyses}
+                        stroke={COLORS.info}
+                        strokeWidth={3}
+                        fillOpacity={1}
+                        fill="url(#superColorCount)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </Box>
+              </GlassCard>
+            </Grid>
           </Grid>
+        )}
 
-          {/* Monthly Growth Trajectory (Area Chart) (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={<TrendingUp sx={{ color: COLORS.info }} />}
-                title={t.monthlyDynamics}
-                subtitle={t.monthlyDynamicsSub}
-              />
-              <Box height={320}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={monthlyDynamicsData}
-                    margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="superColorCount"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="5%"
-                          stopColor={COLORS.info}
-                          stopOpacity={0.4}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor={COLORS.info}
-                          stopOpacity={0.0}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={
-                        isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
-                      }
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="month"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <ReTooltip
-                      contentStyle={{
-                        background: isDark
-                          ? 'rgba(15,23,42,0.92)'
-                          : 'rgba(255,255,255,0.96)',
-                        borderRadius: 12,
-                        border: '1px solid rgba(59,130,246,0.2)',
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="analyses"
-                      name={t.analyses}
-                      stroke={COLORS.info}
-                      strokeWidth={3}
-                      fillOpacity={1}
-                      fill="url(#superColorCount)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </Box>
-            </GlassCard>
-          </Grid>
-        </Grid>
-      )}
-
-      {/* 5. Somatometric Radar & Demographics Section across full width */}
-      {showSomato && (
-        <Grid container spacing={3}>
-          {/* Somatotype National Radar (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={<ScienceOutlined sx={{ color: COLORS.teal }} />}
-                title={t.avgRadar}
-                subtitle={t.avgRadarSub}
-              />
-              <Box height={300}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart
-                    cx="50%"
-                    cy="50%"
-                    outerRadius="80%"
-                    data={somatoRadarData}
-                  >
-                    <PolarGrid
-                      stroke={
-                        isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'
-                      }
-                    />
-                    <PolarAngleAxis
-                      dataKey="subject"
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 12,
-                      }}
-                    />
-                    <PolarRadiusAxis angle={30} domain={[0, 30]} />
-                    <Radar
-                      name={t.average}
-                      dataKey="A"
-                      stroke={COLORS.teal}
-                      fill={COLORS.teal}
-                      fillOpacity={0.5}
-                    />
-                    <ReTooltip />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </Box>
-            </GlassCard>
-          </Grid>
-
-          {/* Gender Distribution Pie Chart (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={
-                  <AccessibilityNewOutlined sx={{ color: COLORS.primary }} />
-                }
-                title={t.genderDistribution}
-                subtitle={t.genderDistributionSub}
-              />
-              <Box height={300}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={genderData}
+        {/* 5. Somatometric Radar & Demographics Section across full width */}
+        {showSomato && (
+          <Grid container spacing={3}>
+            {/* Somatotype National Radar (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={<ScienceOutlined sx={{ color: COLORS.teal }} />}
+                  title={t.avgRadar}
+                  subtitle={t.avgRadarSub}
+                />
+                <Box height={300}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart
                       cx="50%"
                       cy="50%"
-                      innerRadius={65}
-                      outerRadius={95}
-                      paddingAngle={5}
-                      dataKey="value"
+                      outerRadius="80%"
+                      data={somatoRadarData}
                     >
-                      {genderData.map((_, index) => (
-                        <Cell
-                          key={`cell-g-${index}`}
-                          fill={PIE_COLORS[index % PIE_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <ReTooltip
-                      contentStyle={{
-                        background: isDark
-                          ? 'rgba(15,23,42,0.92)'
-                          : 'rgba(255,255,255,0.96)',
-                        borderRadius: 12,
-                        border: '1px solid rgba(15,118,110,0.2)',
-                      }}
-                    />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-              </Box>
-            </GlassCard>
-          </Grid>
-        </Grid>
-      )}
+                      <PolarGrid
+                        stroke={
+                          isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'
+                        }
+                      />
+                      <PolarAngleAxis
+                        dataKey="subject"
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 12,
+                        }}
+                      />
+                      <PolarRadiusAxis angle={30} domain={[0, 30]} />
+                      <Radar
+                        isAnimationActive={false}
+                        name={t.average}
+                        dataKey="A"
+                        stroke={COLORS.teal}
+                        fill={COLORS.teal}
+                        fillOpacity={0.5}
+                      />
+                      <ReTooltip />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </GlassCard>
+            </Grid>
 
-      {/* 6. Admins Role Breakdown & Age Group Distribution across full width */}
-      {showAdmins && (
-        <Grid container spacing={3}>
-          {/* Admin Roles Distribution (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={<PersonAdd sx={{ color: COLORS.purple }} />}
-                title={t.adminsDistribution}
-                subtitle={t.adminsDistributionSub}
-              />
-              <Box height={280}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={adminRolesData}
-                    margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={
-                        isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
-                      }
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="role"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <ReTooltip
-                      cursor={{ fill: 'rgba(139,92,246,0.08)' }}
-                      contentStyle={{
-                        background: isDark
-                          ? 'rgba(15,23,42,0.92)'
-                          : 'rgba(255,255,255,0.96)',
-                        borderRadius: 12,
-                        border: '1px solid rgba(139,92,246,0.2)',
-                      }}
-                    />
-                    <Bar dataKey="count" name={t.admins} radius={[6, 6, 0, 0]}>
-                      {adminRolesData.map((entry, index) => (
-                        <Cell key={`cell-role-${index}`} fill={entry.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-            </GlassCard>
+            {/* Gender Distribution Pie Chart (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={
+                    <AccessibilityNewOutlined sx={{ color: COLORS.primary }} />
+                  }
+                  title={t.genderDistribution}
+                  subtitle={t.genderDistributionSub}
+                />
+                <Box height={300}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        isAnimationActive={false}
+                        data={genderData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={65}
+                        outerRadius={95}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {genderData.map((_, index) => (
+                          <Cell
+                            key={`cell-g-${index}`}
+                            fill={PIE_COLORS[index % PIE_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <ReTooltip
+                        contentStyle={{
+                          background: isDark
+                            ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
+                            : 'rgba(255,255,255,0.96)',
+                          borderRadius: 12,
+                          border:
+                            '1px solid rgba(var(--theme-primary-rgb),0.2)',
+                        }}
+                      />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </Box>
+              </GlassCard>
+            </Grid>
           </Grid>
+        )}
 
-          {/* Age Group Distribution (50% desktop, 100% mobile) */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <GlassCard>
-              <SectionTitle
-                icon={<AutoGraphOutlined sx={{ color: COLORS.secondary }} />}
-                title={t.ageGroups}
-                subtitle={t.ageGroupsSub}
-              />
-              <Box height={280}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={ageGroupData}
-                    margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={
-                        isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
-                      }
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="range"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{
-                        fill: theme.palette.text.secondary,
-                        fontSize: 11,
-                      }}
-                    />
-                    <ReTooltip
-                      cursor={{ fill: 'rgba(37,99,235,0.08)' }}
-                      contentStyle={{
-                        background: isDark
-                          ? 'rgba(15,23,42,0.92)'
-                          : 'rgba(255,255,255,0.96)',
-                        borderRadius: 12,
-                        border: '1px solid rgba(37,99,235,0.2)',
-                      }}
-                    />
-                    <Bar
-                      dataKey="count"
-                      name={t.patientsCount}
-                      radius={[6, 6, 0, 0]}
-                      fill={COLORS.secondary}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-            </GlassCard>
+        {/* 6. Admins Role Breakdown & Age Group Distribution across full width */}
+        {showAdmins && (
+          <Grid container spacing={3}>
+            {/* Admin Roles Distribution (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={<PersonAdd sx={{ color: COLORS.purple }} />}
+                  title={t.adminsDistribution}
+                  subtitle={t.adminsDistributionSub}
+                />
+                <Box height={280}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={adminRolesData}
+                      margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={
+                          isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+                        }
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="role"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
+                        }}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
+                        }}
+                      />
+                      <ReTooltip
+                        cursor={{ fill: 'rgba(139,92,246,0.08)' }}
+                        contentStyle={{
+                          background: isDark
+                            ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
+                            : 'rgba(255,255,255,0.96)',
+                          borderRadius: 12,
+                          border: '1px solid rgba(139,92,246,0.2)',
+                        }}
+                      />
+                      <Bar
+                        isAnimationActive={false}
+                        dataKey="count"
+                        name={t.admins}
+                        radius={[6, 6, 0, 0]}
+                      >
+                        {adminRolesData.map((entry, index) => (
+                          <Cell key={`cell-role-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </GlassCard>
+            </Grid>
+
+            {/* Age Group Distribution (50% desktop, 100% mobile) */}
+            <Grid size={{ xs: 12, md: 6 }}>
+              <GlassCard>
+                <SectionTitle
+                  icon={<AutoGraphOutlined sx={{ color: COLORS.secondary }} />}
+                  title={t.ageGroups}
+                  subtitle={t.ageGroupsSub}
+                />
+                <Box height={280}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={ageGroupData}
+                      margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={
+                          isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+                        }
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="range"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
+                        }}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: theme.palette.text.secondary,
+                          fontSize: 11,
+                        }}
+                      />
+                      <ReTooltip
+                        cursor={{ fill: 'rgba(37,99,235,0.08)' }}
+                        contentStyle={{
+                          background: isDark
+                            ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
+                            : 'rgba(255,255,255,0.96)',
+                          borderRadius: 12,
+                          border: '1px solid rgba(37,99,235,0.2)',
+                        }}
+                      />
+                      <Bar
+                        isAnimationActive={false}
+                        dataKey="count"
+                        name={t.patientsCount}
+                        radius={[6, 6, 0, 0]}
+                        fill={COLORS.secondary}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </GlassCard>
+            </Grid>
           </Grid>
-        </Grid>
-      )}
-
+        )}
+      </Box>
       {/* Footer System Stamp */}
       <Box textAlign="right" pr={1}>
         <Typography

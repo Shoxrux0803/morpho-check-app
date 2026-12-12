@@ -1,3 +1,4 @@
+import MorphologyRegionalSummary from '../MorphologyRegionalSummary';
 // src/components/Dashboard/AdminScientificAnalysis.js
 // Adminlar uchun PRO-darajadagi Ilmiy-Antropometrik Tahlil va Statistik Modellar (V3.2)
 import React, { useMemo, useState } from 'react';
@@ -46,13 +47,13 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { ADMIN_SCI_TEXT } from './adminSciI18n';
 
 const COLORS = {
-  primary: '#0f766e',
-  secondary: '#2563eb',
+  primary: 'var(--theme-primary)',
+  secondary: 'var(--theme-secondary)',
   success: '#10b981',
   warning: '#f59e0b',
   error: '#ef4444',
   info: '#3b82f6',
-  teal: '#14b8a6',
+  teal: 'var(--theme-primary)',
 };
 
 const GlassCard = ({ children, sx = {}, hover = false }) => {
@@ -68,16 +69,16 @@ const GlassCard = ({ children, sx = {}, hover = false }) => {
         height: '100%',
         borderRadius: 3,
         background: isDark
-          ? 'linear-gradient(135deg, rgba(15,23,42,0.85) 0%, rgba(30,41,59,0.78) 100%)'
+          ? 'linear-gradient(135deg, rgba(var(--theme-bg-paper-rgb),0.85) 0%, rgba(var(--theme-bg-paper-rgb),0.78) 100%)'
           : 'linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.92) 100%)',
         backdropFilter: 'blur(16px)',
         border: '1px solid',
         borderColor: isDark
           ? 'rgba(148,163,184,0.18)'
-          : 'rgba(15,118,110,0.14)',
+          : 'rgba(var(--theme-primary-rgb),0.14)',
         boxShadow: isDark
           ? '0 18px 45px rgba(0,0,0,0.28)'
-          : '0 16px 44px rgba(15,23,42,0.07)',
+          : '0 16px 44px rgba(var(--theme-bg-paper-rgb),0.07)',
         transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
         ...sx,
       }}
@@ -122,10 +123,10 @@ const ScientificHeroBanner = ({
       p: { xs: 2.5, md: 3.5 },
       borderRadius: 4,
       background: isDark
-        ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #115e59 100%)'
-        : 'linear-gradient(135deg, #0f766e 0%, #115e59 50%, #1e40af 100%)',
+        ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, var(--theme-primary-hover) 100%)'
+        : 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary-hover) 50%, var(--theme-secondary) 100%)',
       color: '#fff',
-      boxShadow: '0 20px 45px rgba(15,118,110,0.25)',
+      boxShadow: '0 20px 45px rgba(var(--theme-primary-rgb),0.25)',
       position: 'relative',
       overflow: 'hidden',
     }}
@@ -161,7 +162,9 @@ const ScientificHeroBanner = ({
               alignItems: 'center',
             }}
           >
-            <ScienceOutlined sx={{ color: '#5eead4', fontSize: 26 }} />
+            <ScienceOutlined
+              sx={{ color: 'var(--theme-primary)', fontSize: 26 }}
+            />
           </Box>
           <Typography
             variant="h5"
@@ -293,8 +296,8 @@ const ScientificKpiSummary = ({
               p: 1.2,
               borderRadius: 2.5,
               bgcolor: isDark
-                ? 'rgba(20,184,166,0.15)'
-                : 'rgba(15,118,110,0.1)',
+                ? 'rgba(var(--theme-primary-rgb),0.15)'
+                : 'rgba(var(--theme-primary-rgb),0.1)',
               color: COLORS.primary,
             }}
           >
@@ -309,7 +312,7 @@ const ScientificKpiSummary = ({
               height: 20,
               fontSize: '0.7rem',
               fontWeight: 800,
-              bgcolor: 'rgba(15,118,110,0.12)',
+              bgcolor: 'rgba(var(--theme-primary-rgb),0.12)',
               color: COLORS.primary,
             }}
           />
@@ -522,7 +525,8 @@ const ScientificAiAdvisorCard = ({ t, isDark, normalcyRate, outlierCount }) => {
             sx={{
               p: 1,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+              background:
+                'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
               color: '#fff',
               display: 'flex',
             }}
@@ -544,7 +548,9 @@ const ScientificAiAdvisorCard = ({ t, isDark, normalcyRate, outlierCount }) => {
           sx={{
             fontWeight: 800,
             fontSize: '0.68rem',
-            bgcolor: isDark ? 'rgba(20,184,166,0.18)' : 'rgba(15,118,110,0.12)',
+            bgcolor: isDark
+              ? 'rgba(var(--theme-primary-rgb),0.18)'
+              : 'rgba(var(--theme-primary-rgb),0.12)',
             color: COLORS.primary,
           }}
         />
@@ -901,7 +907,9 @@ export default function AdminScientificAnalysis({
           sx={{
             p: 3,
             borderRadius: '50%',
-            bgcolor: isDark ? 'rgba(20,184,166,0.1)' : 'rgba(15,118,110,0.08)',
+            bgcolor: isDark
+              ? 'rgba(var(--theme-primary-rgb),0.1)'
+              : 'rgba(var(--theme-primary-rgb),0.08)',
           }}
         >
           <ScienceOutlined
@@ -924,6 +932,7 @@ export default function AdminScientificAnalysis({
 
   return (
     <Stack spacing={3.5}>
+      <MorphologyRegionalSummary records={data} />
       {/* 1. Scientific Hero Banner */}
       <ScientificHeroBanner
         t={t}
@@ -1006,13 +1015,13 @@ export default function AdminScientificAnalysis({
                       }}
                     />
                     <ReTooltip
-                      cursor={{ fill: 'rgba(15,118,110,0.08)' }}
+                      cursor={{ fill: 'rgba(var(--theme-primary-rgb),0.08)' }}
                       contentStyle={{
                         background: isDark
-                          ? 'rgba(15,23,42,0.92)'
+                          ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
                           : 'rgba(255,255,255,0.96)',
                         borderRadius: 12,
-                        border: '1px solid rgba(15,118,110,0.2)',
+                        border: '1px solid rgba(var(--theme-primary-rgb),0.2)',
                         boxShadow: '0 8px 30px rgba(0,0,0,0.2)',
                       }}
                     />
@@ -1085,7 +1094,7 @@ export default function AdminScientificAnalysis({
                       cursor={{ fill: 'rgba(59,130,246,0.08)' }}
                       contentStyle={{
                         background: isDark
-                          ? 'rgba(15,23,42,0.92)'
+                          ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
                           : 'rgba(255,255,255,0.96)',
                         borderRadius: 12,
                         border: '1px solid rgba(59,130,246,0.2)',
@@ -1124,7 +1133,7 @@ export default function AdminScientificAnalysis({
                     size="small"
                     sx={{
                       fontWeight: 800,
-                      bgcolor: 'rgba(20,184,166,0.15)',
+                      bgcolor: 'rgba(var(--theme-primary-rgb),0.15)',
                       color: COLORS.teal,
                     }}
                   />
@@ -1164,10 +1173,10 @@ export default function AdminScientificAnalysis({
                       cursor={{ strokeDasharray: '3 3' }}
                       contentStyle={{
                         background: isDark
-                          ? 'rgba(15,23,42,0.92)'
+                          ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
                           : 'rgba(255,255,255,0.96)',
                         borderRadius: 12,
-                        border: '1px solid rgba(20,184,166,0.2)',
+                        border: '1px solid rgba(var(--theme-primary-rgb),0.2)',
                       }}
                     />
                     <Scatter
@@ -1234,7 +1243,7 @@ export default function AdminScientificAnalysis({
                       cursor={{ strokeDasharray: '3 3' }}
                       contentStyle={{
                         background: isDark
-                          ? 'rgba(15,23,42,0.92)'
+                          ? 'rgba(var(--theme-bg-paper-rgb),0.92)'
                           : 'rgba(255,255,255,0.96)',
                         borderRadius: 12,
                         border: '1px solid rgba(37,99,235,0.2)',
@@ -1290,8 +1299,8 @@ export default function AdminScientificAnalysis({
                           bgcolor:
                             row.p === 'P50'
                               ? isDark
-                                ? 'rgba(20,184,166,0.12)'
-                                : 'rgba(15,118,110,0.06)'
+                                ? 'rgba(var(--theme-primary-rgb),0.12)'
+                                : 'rgba(var(--theme-primary-rgb),0.06)'
                               : 'transparent',
                           '& td': {
                             fontWeight: row.p === 'P50' ? 800 : 600,
@@ -1380,7 +1389,7 @@ export default function AdminScientificAnalysis({
                             height: 12,
                             borderRadius: '50%',
                             bgcolor: group.color,
-                            boxShadow: `0 0 10px ${group.color}66`,
+                            boxShadow: `0 0 10px color-mix(in srgb, ${group.color} 40.00%, transparent)`,
                           }}
                         />
                         <Typography variant="body2" fontWeight={800}>
@@ -1395,7 +1404,7 @@ export default function AdminScientificAnalysis({
                             height: 20,
                             fontSize: '0.68rem',
                             fontWeight: 800,
-                            bgcolor: `${group.color}22`,
+                            bgcolor: `color-mix(in srgb, ${group.color} 13.33%, transparent)`,
                             color: group.color,
                           }}
                         />

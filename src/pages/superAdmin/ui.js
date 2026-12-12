@@ -3,15 +3,14 @@ import { Paper } from '@mui/material';
 
 const GlassPaper = ({ children, sx = {} }) => (
   <Paper
+    className="sa-panel"
     elevation={0}
     sx={{
-      background: (theme) =>
-        theme.palette.mode === 'dark' ? '#111e2d' : '#ffffff',
+      background: 'var(--theme-bg-paper)',
       backdropFilter: 'blur(20px)',
       borderRadius: '18px',
       border: '1px solid',
-      borderColor: (theme) =>
-        theme.palette.mode === 'dark' ? '#253548' : '#dfe8ef',
+      borderColor: 'var(--theme-border-color)',
       overflow: 'auto',
       '&::-webkit-scrollbar': {
         height: '6px',

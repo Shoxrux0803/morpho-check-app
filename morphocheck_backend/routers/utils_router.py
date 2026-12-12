@@ -30,8 +30,7 @@ def _is_local_or_private_ip(ip_value: str | None) -> bool:
 
 @router.get("/geo-ip")
 async def get_geo_ip(request: Request):
-    forwarded = request.headers.get("X-Forwarded-For")
-    client_ip = forwarded.split(",")[0].strip() if forwarded else request.client.host
+    client_ip = request.client.host if request.client else "127.0.0.1"
 
     logger.info(f"[GEO-IP] Request from IP: {client_ip}")
 

@@ -15,7 +15,7 @@ load_dotenv()
 def _normalize_db_url(url: str) -> str:
     # SQLITE_ABS_PATH yordamida bazani aniq joyini ko'rsatamiz
     # Agar DATABASE_URL ko'rsatilmagan bo'lsa, joriy papkadagi morphocheck.db ishlatiladi
-    if not url or url.startswith("sqlite"):
+    if not url:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         db_path = os.path.join(base_dir, "morphocheck.db")
         return f"sqlite:///{db_path}"

@@ -1,3 +1,4 @@
+import { SEGMENT_FIELDS } from '../utils/morphologyIndices';
 import { formatAgeMonths } from '../utils/ageMonths';
 // src/components/InputForm.jsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -1882,6 +1883,21 @@ export default function InputForm({
                   </Grid>
                 </Grid>
 
+                <Grid container spacing={2} sx={{ mb: 3 }}>
+                  {SEGMENT_FIELDS.map(([, name, label]) => (
+                    <Grid size={{ xs: 12, sm: 6 }} key={name}>
+                      <Field
+                        fullWidth
+                        type="number"
+                        name={name}
+                        label={label}
+                        value={formData[name] ?? ''}
+                        onChange={handleInputChange}
+                        inputProps={{ min: 0, step: 'any' }}
+                      />
+                    </Grid>
+                  ))}
+                </Grid>
                 <Grid container spacing={2.5}>
                   <Grid size={{ xs: 12, md: 6 }}>
                     <Field

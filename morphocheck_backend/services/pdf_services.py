@@ -21,13 +21,14 @@ from reportlab.platypus import (
 )
 
 from services.ky_localization import report_text
+from services.morphology_indices import report_metadata, report_rows
 from utils.translit import lat2cyr
 
 __all__ = ["generate_pdf_report"]
 
 LOGO_PATH = os.path.abspath(
     os.path.join(
-        os.path.dirname(__file__), "..", "..", "src", "assets", "morphocheck-logo.png"
+        os.path.dirname(__file__), "..", "assets", "morphocheck-report-logo.png"
     )
 )
 
@@ -62,9 +63,6 @@ PDF_LABELS = {
         "ideal_weight_note": "Tavsiya etilgan oraliq",
         "weight_diff": "Vazn farqi",
         "weight_diff_note": "Idealdan og'ish",
-        "hmai": "HMAI (Moslashuv)",
-        "mii": "MII (Integratsiya)",
-        "adi": "ADI (Nomutanosiblik)",
         "shoulder_ratio": "Yelka proporsiyasi",
         "shoulder_note": "Bo'yga nisbatan",
         "thigh_ratio": "Son proporsiyasi",
@@ -77,7 +75,7 @@ PDF_LABELS = {
         "report_date": "Hisobot sanasi:",
         "report_number": "Hisobot raqami:",
         "doctor_sign": "Shifokor imzosi",
-        "patient_sign": "Bemor/Ota-ona imzosi",
+        "patient_sign": "Ota-ona imzosi",
         "confidential": "Ushbu hisobot maxfiy ma'lumot hisoblanadi",
         "bmi_underweight": "Vazn yetishmovchiligi",
         "bmi_normal": "Me'yor",
@@ -129,9 +127,6 @@ PDF_LABELS = {
         "ideal_weight_note": "Рекомендуемый диапазон",
         "weight_diff": "Разница веса",
         "weight_diff_note": "Отклонение от идеала",
-        "hmai": "HMAI (Адаптация)",
-        "mii": "MII (Интеграция)",
-        "adi": "ADI (Дисгармония)",
         "shoulder_ratio": "Пропорция плеч",
         "shoulder_note": "К росту",
         "thigh_ratio": "Пропорция бёдер",
@@ -197,9 +192,6 @@ PDF_LABELS = {
         "ideal_weight_note": "Recommended range",
         "weight_diff": "Weight Difference",
         "weight_diff_note": "Deviation from ideal",
-        "hmai": "HMAI (Adaptation)",
-        "mii": "MII (Integration)",
-        "adi": "ADI (Disharmony)",
         "shoulder_ratio": "Shoulder Proportion",
         "shoulder_note": "Relative to height",
         "thigh_ratio": "Thigh Proportion",
@@ -264,9 +256,6 @@ PDF_LABELS = {
         "ideal_weight_note": "Ұсынылған диапазон",
         "weight_diff": "Салмақ айырмасы",
         "weight_diff_note": "Идеалдан ауытқу",
-        "hmai": "HMAI (Бейімделу)",
-        "mii": "MII (Интеграция)",
-        "adi": "ADI (Дисгармония)",
         "shoulder_ratio": "Иық пропорциясы",
         "shoulder_note": "Бойға қатысты",
         "thigh_ratio": "Сан пропорциясы",
@@ -369,9 +358,6 @@ PDF_LABELS["ky"] = {
     "adv_play_preschool": "Оюн жана мектепке чейинки билим",
     "adv_general": "Жалпы сунуш",
     "detailed_advices_label": "КОШУМЧА КӨРСӨТМӨЛӨР:",
-    "hmai": "HMAI (ыңгайлашуу)",
-    "mii": "MII (интеграция)",
-    "adi": "ADI (дисгармония)",
     "shoulder_ratio": "Ийин пропорциясы",
     "shoulder_note": "Бойго салыштырмалуу",
     "thigh_ratio": "Сан пропорциясы",
@@ -460,9 +446,6 @@ PDF_LABELS["tg"] = {
     "ideal_weight_note": "Диапазони тавсияшуда",
     "weight_diff": "Фарқи вазн",
     "weight_diff_note": "Дуршавӣ аз меъёр",
-    "hmai": "HMAI (мутобиқшавӣ)",
-    "mii": "MII (интегратсия)",
-    "adi": "ADI (номувофиқатӣ)",
     "shoulder_ratio": "Мутаносибии китф",
     "shoulder_note": "Нисбат ба қад",
     "thigh_ratio": "Мутаносибии рон",
@@ -594,9 +577,6 @@ PDF_LABELS["tr"] = {
     "ideal_weight_note": "Onerilen aralik",
     "weight_diff": "Kilo farki",
     "weight_diff_note": "Ideale gore sapma",
-    "hmai": "HMAI (Uyum)",
-    "mii": "MII (Entegrasyon)",
-    "adi": "ADI (Uyumsuzluk)",
     "shoulder_ratio": "Omuz orani",
     "shoulder_note": "Boya gore",
     "thigh_ratio": "Uyluk orani",
@@ -1078,35 +1058,10 @@ def generate_pdf_file(data: dict, lang: str = "uz"):
     is_deep_analysis = any(_has_positive_field(field) for field in deep_fields)
 
     detailed = analysis_data_dict.get("indices", {})
-    if detailed and is_deep_analysis:
-        analysis_table_data.append(
-            [
-                L["hmai"],
-                format(detailed["hmai"], ".2f") if detailed.get("hmai") is not None else "?",
-                report_text(detailed.get("hmai_desc", ""), lang),
-            ]
-        )
-        analysis_table_data.append(
-            [
-                L["mii"],
-                format(detailed["mii"], ".2f") if detailed.get("mii") is not None else "?",
-                report_text(detailed.get("mii_desc", ""), lang),
-            ]
-        )
-        analysis_table_data.append(
-            [
-                L["adi"],
-                format(detailed["adi"], ".2f") if detailed.get("adi") is not None else "?",
-                report_text(detailed.get("adi_desc", ""), lang),
-            ]
-        )
+    morphology = detailed.get("morphology_indices")
+    if morphology is not None:
+        analysis_table_data.extend(report_rows(morphology, lang))
 
-    if detailed and is_deep_analysis:
-        analysis_table_data.append([
-            "MCRI-6",
-            format(detailed["mcri"], ".2f") if detailed.get("mcri") is not None else "?",
-            report_text(detailed.get("mcri_desc", ""), lang),
-        ])
 
     if is_deep_analysis:
         shoulder_ratio = analysis_data_dict.get("shoulder_ratio", 0)
@@ -1159,6 +1114,9 @@ def generate_pdf_file(data: dict, lang: str = "uz"):
         )
     )
     elements.append(t_analysis)
+    if morphology is not None:
+        for line in report_metadata(morphology, lang):
+            elements.append(Paragraph(html.escape(line), styles["Normal"]))
     elements.append(Spacer(1, 25))
 
     # BMI holati

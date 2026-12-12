@@ -450,8 +450,8 @@ export default function Header() {
       borderRadius: 999,
       background:
         mode === 'dark'
-          ? 'linear-gradient(90deg, #5eead4, #60a5fa)'
-          : 'linear-gradient(90deg, #0f766e, #2563eb)',
+          ? 'linear-gradient(90deg, var(--theme-primary), var(--theme-secondary))'
+          : 'linear-gradient(90deg, var(--theme-primary), var(--theme-secondary))',
       opacity: 0,
       transform: 'scaleX(0.72)',
       transition: 'opacity 0.2s ease, transform 0.2s ease',
@@ -461,12 +461,12 @@ export default function Header() {
       color: 'primary.main',
       background:
         mode === 'dark'
-          ? 'rgba(94, 234, 212, 0.08)'
-          : 'rgba(15, 118, 110, 0.07)',
+          ? 'rgba(var(--theme-primary-rgb), 0.08)'
+          : 'rgba(var(--theme-primary-rgb), 0.07)',
       borderColor:
         mode === 'dark'
-          ? 'rgba(94, 234, 212, 0.16)'
-          : 'rgba(15, 118, 110, 0.12)',
+          ? 'rgba(var(--theme-primary-rgb), 0.16)'
+          : 'rgba(var(--theme-primary-rgb), 0.12)',
       boxShadow: 'none',
       '&::after': {
         opacity: 1,
@@ -537,9 +537,13 @@ export default function Header() {
     fontWeight: 800,
     color: 'primary.main',
     background:
-      mode === 'dark' ? 'rgba(94, 234, 212, 0.08)' : 'rgba(15, 118, 110, 0.07)',
+      mode === 'dark'
+        ? 'rgba(var(--theme-primary-rgb), 0.08)'
+        : 'rgba(var(--theme-primary-rgb), 0.07)',
     borderColor:
-      mode === 'dark' ? 'rgba(94, 234, 212, 0.16)' : 'rgba(15, 118, 110, 0.12)',
+      mode === 'dark'
+        ? 'rgba(var(--theme-primary-rgb), 0.16)'
+        : 'rgba(var(--theme-primary-rgb), 0.12)',
     boxShadow: 'none',
     '&::after': {
       opacity: 1,
@@ -652,17 +656,17 @@ export default function Header() {
                 flexShrink: 0,
                 background:
                   mode === 'dark'
-                    ? 'linear-gradient(145deg, rgba(15, 118, 110, 0.22), rgba(37, 99, 235, 0.14))'
+                    ? 'linear-gradient(145deg, rgba(var(--theme-primary-rgb), 0.22), rgba(var(--theme-secondary-rgb), 0.14))'
                     : 'linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.94))',
                 border: '1px solid',
                 borderColor:
                   mode === 'dark'
-                    ? 'rgba(125, 211, 252, 0.24)'
-                    : 'rgba(14, 116, 144, 0.14)',
+                    ? 'rgba(var(--theme-primary-rgb), 0.24)'
+                    : 'rgba(var(--theme-primary-rgb), 0.14)',
                 boxShadow:
                   mode === 'dark'
                     ? '0 10px 26px rgba(0, 0, 0, 0.22)'
-                    : '0 10px 24px rgba(8, 47, 73, 0.10)',
+                    : '0 10px 24px rgba(var(--theme-primary-rgb), 0.10)',
               }}
             >
               <Box
@@ -700,9 +704,9 @@ export default function Header() {
                       borderRadius: 1.5,
                       background: (theme) =>
                         user.role === 'superadmin'
-                          ? 'linear-gradient(135deg, #0f172a 0%, #0f766e 100%)'
+                          ? 'linear-gradient(135deg, #0f172a 0%, var(--theme-primary) 100%)'
                           : user.role === 'researcher'
-                            ? 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)'
+                            ? 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)'
                             : theme.palette.mode === 'dark'
                               ? 'rgba(255, 255, 255, 0.1)'
                               : 'rgba(0, 0, 0, 0.05)',
@@ -724,7 +728,7 @@ export default function Header() {
                         user.role === 'superadmin'
                           ? '0 2px 8px rgba(15, 23, 42, 0.24)'
                           : user.role === 'researcher'
-                            ? '0 2px 8px rgba(15, 118, 110, 0.24)'
+                            ? '0 2px 8px rgba(var(--theme-primary-rgb), 0.24)'
                             : 'none',
                     }}
                   >
@@ -925,19 +929,19 @@ export default function Header() {
                   border: '1px solid',
                   borderColor:
                     mode === 'dark'
-                      ? 'rgba(125,211,252,0.14)'
-                      : 'rgba(14,116,144,0.12)',
+                      ? 'rgba(var(--theme-primary-rgb),0.14)'
+                      : 'rgba(var(--theme-primary-rgb),0.12)',
                   '&:hover': {
                     background:
                       mode === 'dark'
-                        ? 'rgba(125,211,252,0.12)'
-                        : 'rgba(14,116,144,0.08)',
+                        ? 'rgba(var(--theme-primary-rgb),0.12)'
+                        : 'rgba(var(--theme-primary-rgb),0.08)',
                     color: 'primary.main',
                     transform: 'translateY(-2px) scale(1.04)',
                     boxShadow:
                       mode === 'dark'
                         ? '0 10px 24px rgba(0,0,0,0.24)'
-                        : '0 10px 24px rgba(8,47,73,0.12)',
+                        : '0 10px 24px rgba(var(--theme-primary-rgb),0.12)',
                   },
                 }}
               >
@@ -998,17 +1002,17 @@ export default function Header() {
                 color: 'text.primary',
                 background:
                   mode === 'dark'
-                    ? 'linear-gradient(145deg, rgba(8,13,28,0.74), rgba(12,38,54,0.66))'
-                    : 'linear-gradient(145deg, rgba(255,255,255,0.76), rgba(240,253,250,0.64))',
+                    ? 'var(--mc-liquid-bg-strong)'
+                    : 'var(--mc-liquid-bg-strong)',
                 border: '1px solid',
                 borderColor:
                   mode === 'dark'
                     ? 'rgba(186,230,253,0.22)'
-                    : 'rgba(14,116,144,0.18)',
+                    : 'rgba(var(--theme-primary-rgb),0.18)',
                 boxShadow:
                   mode === 'dark'
                     ? '0 28px 80px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.08)'
-                    : '0 28px 80px rgba(8,47,73,0.20), inset 0 1px 0 rgba(255,255,255,0.72)',
+                    : '0 28px 80px rgba(var(--theme-primary-rgb),0.20), inset 0 1px 0 rgba(255,255,255,0.72)',
                 backdropFilter: 'blur(28px) saturate(1.32)',
                 WebkitBackdropFilter: 'blur(28px) saturate(1.32)',
                 transformOrigin: 'top center !important',
@@ -1032,8 +1036,9 @@ export default function Header() {
                         borderRadius: 2,
                         color: '#fff',
                         background:
-                          'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
-                        boxShadow: '0 12px 28px rgba(37,99,235,0.26)',
+                          'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
+                        boxShadow:
+                          '0 12px 28px rgba(var(--theme-secondary-rgb),0.26)',
                       }}
                     >
                       <EventAvailableIcon fontSize="small" />
@@ -1068,7 +1073,7 @@ export default function Header() {
                     borderColor:
                       mode === 'dark'
                         ? 'rgba(255,255,255,0.10)'
-                        : 'rgba(14,116,144,0.10)',
+                        : 'rgba(var(--theme-primary-rgb),0.10)',
                   }}
                 >
                   <Stack
@@ -1138,11 +1143,11 @@ export default function Header() {
                                 : 'text.disabled',
                             fontWeight: isSelected || isToday ? 900 : 700,
                             background: isSelected
-                              ? 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)'
+                              ? 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)'
                               : isToday
                                 ? mode === 'dark'
-                                  ? 'rgba(125,211,252,0.14)'
-                                  : 'rgba(14,116,144,0.10)'
+                                  ? 'rgba(var(--theme-primary-rgb),0.14)'
+                                  : 'rgba(var(--theme-primary-rgb),0.10)'
                                 : 'transparent',
                             border: '1px solid',
                             borderColor: isSelected
@@ -1151,7 +1156,7 @@ export default function Header() {
                                 ? 'primary.main'
                                 : 'transparent',
                             boxShadow: isSelected
-                              ? '0 10px 24px rgba(37,99,235,0.24)'
+                              ? '0 10px 24px rgba(var(--theme-secondary-rgb),0.24)'
                               : 'none',
                             animation: 'calendarDayIn 0.28s ease both',
                             animationDelay: `${idx * 8}ms`,
@@ -1167,10 +1172,10 @@ export default function Header() {
                             },
                             '&:hover': {
                               background: isSelected
-                                ? 'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)'
+                                ? 'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)'
                                 : mode === 'dark'
-                                  ? 'rgba(125,211,252,0.12)'
-                                  : 'rgba(14,116,144,0.08)',
+                                  ? 'rgba(var(--theme-primary-rgb),0.12)'
+                                  : 'rgba(var(--theme-primary-rgb),0.08)',
                               transform: 'translateY(-1px)',
                             },
                           }}
@@ -1200,7 +1205,7 @@ export default function Header() {
                       borderRadius: 2,
                       textTransform: 'none',
                       background:
-                        'linear-gradient(135deg, #0f766e 0%, #2563eb 100%)',
+                        'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%)',
                     }}
                   >
                     {calendarCopy.select}
@@ -1233,17 +1238,17 @@ export default function Header() {
                 overflow: 'hidden',
                 background:
                   mode === 'dark'
-                    ? 'linear-gradient(145deg, rgba(15,23,42,0.96), rgba(8,47,73,0.92))'
-                    : 'linear-gradient(145deg, rgba(255,255,255,0.98), rgba(240,253,250,0.96))',
+                    ? 'var(--mc-liquid-bg-strong)'
+                    : 'var(--mc-liquid-bg-strong)',
                 border: '1px solid',
                 borderColor:
                   mode === 'dark'
-                    ? 'rgba(125,211,252,0.18)'
-                    : 'rgba(14,116,144,0.14)',
+                    ? 'rgba(var(--theme-primary-rgb),0.18)'
+                    : 'rgba(var(--theme-primary-rgb),0.14)',
                 boxShadow:
                   mode === 'dark'
                     ? '0 24px 70px rgba(0,0,0,0.48)'
-                    : '0 24px 70px rgba(8,47,73,0.18)',
+                    : '0 24px 70px rgba(var(--theme-primary-rgb),0.18)',
                 backdropFilter: 'blur(20px)',
                 transformOrigin: 'top center !important',
               },
@@ -1267,8 +1272,8 @@ export default function Header() {
                       color: 'primary.main',
                       bgcolor:
                         mode === 'dark'
-                          ? 'rgba(125,211,252,0.12)'
-                          : 'rgba(14,116,144,0.08)',
+                          ? 'rgba(var(--theme-primary-rgb),0.12)'
+                          : 'rgba(var(--theme-primary-rgb),0.08)',
                     }}
                   >
                     <SettingsOutlinedIcon fontSize="small" />
@@ -1330,7 +1335,7 @@ export default function Header() {
                       boxShadow:
                         mode === 'dark'
                           ? 'inset 0 0 0 1px rgba(255,255,255,0.05), inset 1.8px 3px 0 -2px rgba(255,255,255,0.32), inset -0.3px -1px 4px rgba(0,0,0,0.46), inset 0 3px 4px -2px rgba(0,0,0,0.40), 0 16px 38px rgba(0,0,0,0.34)'
-                          : 'inset 0 0 0 1px rgba(255,255,255,0.28), inset 1.8px 3px 0 -2px rgba(255,255,255,0.96), inset -2px -2px 0 -2px rgba(255,255,255,0.82), inset -0.3px -1px 4px rgba(15,23,42,0.10), inset 0 3px 4px -2px rgba(15,23,42,0.12), 0 16px 38px rgba(8,47,73,0.13)',
+                          : 'inset 0 0 0 1px rgba(255,255,255,0.28), inset 1.8px 3px 0 -2px rgba(255,255,255,0.96), inset -2px -2px 0 -2px rgba(255,255,255,0.82), inset -0.3px -1px 4px rgba(15,23,42,0.10), inset 0 3px 4px -2px rgba(15,23,42,0.12), 0 16px 38px rgba(var(--theme-primary-rgb),0.13)',
                       transition:
                         'background-color 0.4s cubic-bezier(1, 0, 0.4, 1), border-color 0.4s cubic-bezier(1, 0, 0.4, 1), box-shadow 0.4s cubic-bezier(1, 0, 0.4, 1)',
                       '&::after': {
@@ -1349,12 +1354,12 @@ export default function Header() {
                         transformOrigin: getTransformOrigin(),
                         background:
                           mode === 'dark'
-                            ? 'linear-gradient(135deg, rgba(96,165,250,0.42), rgba(94,234,212,0.20))'
+                            ? 'linear-gradient(135deg, rgba(var(--theme-secondary-rgb),0.42), rgba(var(--theme-primary-rgb),0.20))'
                             : 'linear-gradient(135deg, rgba(255,255,255,0.54), rgba(255,255,255,0.24))',
                         boxShadow:
                           mode === 'dark'
                             ? 'inset 0 0 0 1px rgba(255,255,255,0.12), inset 2px 1px 0 -1px rgba(255,255,255,0.42), inset -1px 2px 3px -1px rgba(0,0,0,0.34), inset 0 -4px 1px -2px rgba(0,0,0,0.26), 0 3px 10px rgba(0,0,0,0.26)'
-                            : 'inset 0 0 0 1px rgba(255,255,255,0.38), inset 2px 1px 0 -1px rgba(255,255,255,0.96), inset -1.5px -1px 0 -1px rgba(255,255,255,0.82), inset -1px 2px 3px -1px rgba(15,23,42,0.12), inset 0 -4px 1px -2px rgba(15,23,42,0.08), 0 3px 10px rgba(8,47,73,0.10)',
+                            : 'inset 0 0 0 1px rgba(255,255,255,0.38), inset 2px 1px 0 -1px rgba(255,255,255,0.96), inset -1.5px -1px 0 -1px rgba(255,255,255,0.82), inset -1px 2px 3px -1px rgba(15,23,42,0.12), inset 0 -4px 1px -2px rgba(15,23,42,0.08), 0 3px 10px rgba(var(--theme-primary-rgb),0.10)',
                         transition:
                           'transform 0.42s cubic-bezier(1, 0, 0.4, 1), background 0.4s cubic-bezier(1, 0, 0.4, 1), box-shadow 0.4s cubic-bezier(1, 0, 0.4, 1)',
                         animation: 'mcLiquidToggle 440ms ease',

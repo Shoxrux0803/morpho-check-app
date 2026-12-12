@@ -1,3 +1,4 @@
+import { morphologyText } from '../../utils/morphologyIndices';
 import React, {
   useState,
   useEffect,
@@ -200,10 +201,8 @@ const RESEARCH_XLSX_PREVIEW_COLUMNS = [
   { key: 'centile', label: 'Sentil intervali' },
   { key: 'corridor', label: "Sog'lomlik yo'lagi" },
   { key: 'morphological_type', label: 'Somatotip' },
-  { key: 'hmai', label: 'HMAI' },
-  { key: 'mii', label: 'MII' },
-  { key: 'adi', label: 'ADI' },
-  { key: 'mcri', label: 'MCRI' },
+  { key: 'suyomi', label: 'SUYOMI' },
+  { key: 'smmi', label: 'SMMI' },
   { key: 'tbw_percent', label: 'TBW (%)' },
   { key: 'fat_percent', label: "Yog' (%)" },
   { key: 'fat_mass', label: "Yog' (kg)" },
@@ -442,6 +441,7 @@ const getResearchXlsxText = (lang) =>
   RESEARCH_XLSX_MODAL_TEXT[lang] || RESEARCH_XLSX_MODAL_TEXT.uz;
 
 const getResearchXlsxColumnLabel = (key, lang, t) => {
+  if (['suyomi', 'smmi'].includes(key)) return morphologyText(lang)[key];
   if (key === 'id_code') return 'ID';
   const bioimpedanceLabel = (RESEARCH_BIOIMPEDANCE_COLUMN_LABELS[lang] ||
     RESEARCH_BIOIMPEDANCE_COLUMN_LABELS.uz)[key];
@@ -1549,8 +1549,14 @@ const ResearcherDataView = ({ isSuperAdmin = true }) => {
         const items = Array.isArray(result) ? result : result.items || [];
         setData(items);
         setTotal(Array.isArray(result) ? items.length : result.total || 0);
+        toast.dismiss('research-data-load-error');
       } catch (err) {
-        toast.error(t('loadDataError'));
+        console.error('Research data request failed:', err);
+        const detail = [err.status, err.message].filter(Boolean).join(': ');
+        toast.error(
+          detail ? `${t('loadDataError')}: ${detail}` : t('loadDataError'),
+          { id: 'research-data-load-error', duration: 8000 }
+        );
       } finally {
         setLoading(false);
       }
@@ -1572,8 +1578,16 @@ const ResearcherDataView = ({ isSuperAdmin = true }) => {
         setDeletedTotal(
           Array.isArray(result) ? items.length : result.total || 0
         );
+        toast.dismiss('research-deleted-data-load-error');
       } catch (err) {
-        toast.error(t('loadDeletedError'));
+        console.error('Deleted research data request failed:', err);
+        const detail = [err.status, err.message].filter(Boolean).join(': ');
+        toast.error(
+          detail
+            ? `${t('loadDeletedError')}: ${detail}`
+            : t('loadDeletedError'),
+          { id: 'research-deleted-data-load-error', duration: 8000 }
+        );
       } finally {
         setDeletedLoading(false);
       }
@@ -2468,7 +2482,11 @@ const ResearcherDataView = ({ isSuperAdmin = true }) => {
                               verticalAlign: 'top',
                             }}
                           >
-                            {row[column.key]}
+                            {['suyomi', 'smmi'].includes(column.key) &&
+                            Number.isFinite(Number(row[column.key])) &&
+                            row[column.key] !== ''
+                              ? Number(row[column.key]).toFixed(3)
+                              : row[column.key]}
                           </TableCell>
                         ))}
                       </TableRow>

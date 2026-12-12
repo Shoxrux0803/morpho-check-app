@@ -148,7 +148,14 @@ def scan_uploaded_file(filename: Optional[str], content: bytes, content_type: Op
     if ext in ARCHIVE_BOMBS and len(content) > 8 * 1024 * 1024:
         _add_signal(assessment, "large archive upload", 50, "archive_risk")
     for signature, label in MALWARE_SIGNATURES.items():
-        if content.startswith(signature) or signature in content[:MAX_BODY_SCAN_BYTES]:
+        # Executable magic is meaningful at offset zero. The two bytes "MZ"
+        # occur naturally inside compressed images and other binary documents.
+        matches = (
+            content.startswith(signature)
+            if signature == b"MZ"
+            else signature in content[:MAX_BODY_SCAN_BYTES]
+        )
+        if matches:
             _add_signal(assessment, label, 90, "malware_signature")
             break
     if b"\x00" in content[:4096] and ext in {".txt", ".csv", ".json", ".html"}:

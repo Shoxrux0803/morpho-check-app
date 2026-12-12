@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from models.clinical import ClinicalSetting
 from services.cache_service import cache_service
+from services.legacy import is_archived_index_setting
 
 
 class ClinicalService:
@@ -28,6 +29,8 @@ class ClinicalService:
         settings = db.query(ClinicalSetting).all()
         result = {}
         for s in settings:
+            if is_archived_index_setting(s.key):
+                continue
             # key orqali to'g'ridan-to'g'ri kirish uchun lug'at
             result[s.key] = s.value_json
 

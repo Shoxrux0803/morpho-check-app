@@ -1,21 +1,28 @@
 import os
 import re
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from models.base import Base
 from models.user import User
 from routers.auth_router import get_current_superadmin
 from utils.audit_helper import record_audit_log
-from utils.database import get_db
+from utils.database import engine, get_db
 
 router = APIRouter(tags=["Zaxira (Backup)"])
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACKUP_DIR = os.path.join(BASE_DIR, "backups")
-DB_PATH = os.path.join(BASE_DIR, "morphocheck.db")
+
+
+def get_sqlite_database_path() -> str:
+    if engine.dialect.name != "sqlite" or not engine.url.database or engine.url.database == ":memory:":
+        raise HTTPException(status_code=501, detail="Bu endpoint faqat faylli SQLite bazasi uchun. PostgreSQL uchun pg_dump/pg_restore ishlating.")
+    return os.path.abspath(engine.url.database)
 
 # Ensure backups directory exists
 os.makedirs(BACKUP_DIR, exist_ok=True)
@@ -59,18 +66,16 @@ def create_backup(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_superadmin),
 ):
+    db_path = get_sqlite_database_path()
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     backup_filename = f"backup_{timestamp}.db"
     backup_path = os.path.join(BACKUP_DIR, backup_filename)
 
     try:
         # Xavfsiz SQLite backup funksiyasi (bazani bloklamaydi)
-        source = sqlite3.connect(DB_PATH)
-        dest = sqlite3.connect(backup_path)
-        with dest:
-            source.backup(dest)
-        dest.close()
-        source.close()
+        with closing(sqlite3.connect(db_path)) as source, closing(sqlite3.connect(backup_path)) as dest:
+            with dest:
+                source.backup(dest)
 
         stat = os.stat(backup_path)
 
@@ -102,6 +107,9 @@ def restore_backup(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_superadmin),
 ):
+    db_path = get_sqlite_database_path()
+    if mode not in {"replace", "merge"}:
+        raise HTTPException(status_code=400, detail="Noto'g'ri restore rejimi")
     backup_path = get_safe_backup_path(filename)
     if not os.path.exists(backup_path):
         raise HTTPException(status_code=404, detail="Zaxira topilmadi")
@@ -109,41 +117,28 @@ def restore_backup(
     try:
         if mode == "replace":
             # Xavfsiz restore (to'liq almashtirish)
-            source = sqlite3.connect(backup_path)
-            dest = sqlite3.connect(DB_PATH)
-            with dest:
-                source.backup(dest)
-            dest.close()
-            source.close()
+            with closing(sqlite3.connect(backup_path)) as source, closing(sqlite3.connect(db_path)) as dest:
+                with dest:
+                    source.backup(dest)
             details = f"Zaxira to'liq tiklandi (Almashtirish): {filename}"
 
         elif mode == "merge":
             # Merge: faqat yangi ma'lumotlarni qo'shish, mavjudlariga tegmaslik
-            dest = sqlite3.connect(DB_PATH)
-            escaped_backup_path = backup_path.replace("'", "''")
-            dest.execute(f"ATTACH DATABASE '{escaped_backup_path}' AS backup_db")
-
-            # Asosiy jadvallar
-            tables = [
-                "users",
-                "patient_analyses",
-                "audit_logs",
-                "payments",
-                "clinical_settings",
-            ]
-
-            for table in tables:
-                try:
-                    dest.execute(
-                        f"INSERT OR IGNORE INTO {table} SELECT * FROM backup_db.{table}"
-                    )
-                except Exception as e:
-                    print(f"Merge error for table {table}: {e}")
-                    pass
-
-            dest.commit()
-            dest.execute("DETACH DATABASE backup_db")
-            dest.close()
+            with closing(sqlite3.connect(db_path)) as dest:
+                dest.execute("PRAGMA foreign_keys=ON")
+                dest.execute("ATTACH DATABASE ? AS backup_db", (backup_path,))
+                source_tables = {row[0] for row in dest.execute("SELECT name FROM backup_db.sqlite_master WHERE type='table'")}
+                with dest:
+                    dest.execute("BEGIN")
+                    dest.execute("PRAGMA defer_foreign_keys=ON")
+                    for table in Base.metadata.sorted_tables:
+                        if table.name not in source_tables:
+                            continue
+                        source_columns = {row[1] for row in dest.execute(f'PRAGMA backup_db.table_info("{table.name}")')}
+                        columns = [col.name for col in table.columns if col.name in source_columns]
+                        column_sql = ", ".join(f'"{name}"' for name in columns)
+                        dest.execute(f'INSERT OR IGNORE INTO "{table.name}" ({column_sql}) SELECT {column_sql} FROM backup_db."{table.name}"')
+                dest.execute("DETACH DATABASE backup_db")
             details = f"Zaxira ma'lumotlari joriy bazaga qo'shildi (Merge): {filename}"
         else:
             raise HTTPException(status_code=400, detail="Noto'g'ri restore rejimi")

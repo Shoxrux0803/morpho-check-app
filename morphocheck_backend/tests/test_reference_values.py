@@ -1,5 +1,7 @@
 from types import SimpleNamespace
+
 import pytest
+
 from routers.ai_router import PredictParamsRequest, predict_params
 
 

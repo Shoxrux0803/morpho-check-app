@@ -1,4 +1,5 @@
 import { totalAgeMonths } from '../utils/ageMonths';
+import { hydrateBiaFormFields } from '../utils/morphologyIndices';
 // src/pages/MorphoCheckPro.js
 import React, { useState, useRef, useEffect } from 'react';
 import InputForm from '../components/InputForm';
@@ -17,7 +18,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useOfflineSync } from '../providers/OfflineSyncProvider';
 import { toast } from 'react-hot-toast';
 
-const FORM_DRAFT_KEY = 'morphocheck.analysisFormDraft.v1';
+import useFormDraft from '../hooks/useFormDraft';
+import LocalFormDataControls from '../components/LocalFormDataControls';
 const emptyFormData = {
   firstName: '',
   lastName: '',
@@ -51,6 +53,10 @@ const emptyFormData = {
   fatPercent: '',
   fatMass: '',
   ffmMeasuredKg: '',
+  armRightLeanKg: '',
+  armLeftLeanKg: '',
+  legRightLeanKg: '',
+  legLeftLeanKg: '',
   muscleMass: '',
   boneMass: '',
   acm: '',
@@ -82,15 +88,6 @@ const emptyFormData = {
   ppe_appetite: '',
 };
 
-const loadDraft = () => {
-  try {
-    const raw = localStorage.getItem(FORM_DRAFT_KEY);
-    return raw ? { ...emptyFormData, ...JSON.parse(raw) } : emptyFormData;
-  } catch {
-    return emptyFormData;
-  }
-};
-
 const optionalNumber = (value) =>
   value === '' || value == null ? null : Number(value);
 const buildBodyCompositionPayload = (data) => ({
@@ -98,6 +95,12 @@ const buildBodyCompositionPayload = (data) => ({
   pbfPercent: optionalNumber(data.fatPercent),
   fatMassMeasuredKg: optionalNumber(data.fatMass),
   ffmMeasuredKg: optionalNumber(data.ffmMeasuredKg),
+  segmentalLeanMass: {
+    right_arm: optionalNumber(data.armRightLeanKg),
+    left_arm: optionalNumber(data.armLeftLeanKg),
+    right_leg: optionalNumber(data.legRightLeanKg),
+    left_leg: optionalNumber(data.legLeftLeanKg),
+  },
   smmKg: optionalNumber(data.muscleMass),
   visceralFatValue: optionalNumber(data.visceralFat),
   visceralFatUnit:
@@ -108,7 +111,9 @@ const buildBodyCompositionPayload = (data) => ({
   acmPercent: optionalNumber(data.acm),
   acmDefinitionVersion:
     data.acm === '' ? null : 'MORPHOCHECK_ACTIVE_CELL_MASS_PERCENT_OF_TBW_v1',
-  source: 'admin_input',
+  source: data.biaSource || 'device_measured',
+  ffmSource: data.biaFfmSource || null,
+  segmentalLeanSource: data.biaSegmentalLeanSource || null,
   deviceModel: data.biaDeviceModel || null,
   deviceManufacturer: data.biaDeviceManufacturer || null,
   measurementDate: data.biaMeasurementDate || null,
@@ -123,15 +128,29 @@ export default function MorphoCheckPro() {
     setEditingItem,
     updateQueueItem,
     removeFromQueue,
+    clearQueue,
+    pendingCount,
+    isSyncing,
   } = useOfflineSync();
-  const [formData, setFormData] = useState(loadDraft);
+  const { user } = useAuth();
+  const {
+    formData,
+    setFormData,
+    draftKey,
+    policy,
+    updatePolicy,
+    storageError,
+    discardDraft,
+    resetLocalForm,
+  } = useFormDraft(emptyFormData, user?.id);
+  const currentDraftKey = useRef(draftKey);
+  currentDraftKey.current = draftKey;
 
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('form');
   const resultsRef = useRef(null);
-  const { user } = useAuth();
   const adminPermissions = normalizeAdminPermissions(user?.admin_permissions);
   const applyAdminPermissionsToPayload = (payload) => {
     const next = { ...payload };
@@ -177,10 +196,26 @@ export default function MorphoCheckPro() {
   }, [user]);
 
   useEffect(() => {
+    setResults(null);
+    setActiveTab('form');
+  }, [draftKey]);
+
+  const clearLocalData = async () => {
+    if (loading || isSyncing) return;
+    setLoading(true);
     try {
-      localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(formData));
-    } catch {}
-  }, [formData]);
+      await clearQueue();
+      if (currentDraftKey.current !== draftKey) return;
+      resetLocalForm();
+      setResults(null);
+      setEditingItem(null);
+      setError('');
+      setActiveTab('form');
+      toast.success(t('localDataCleared'));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Load editing item into form
   useEffect(() => {
@@ -188,6 +223,7 @@ export default function MorphoCheckPro() {
       setFormData((prev) => ({
         ...prev,
         ...editingItem.payload,
+        ...hydrateBiaFormFields(editingItem.payload),
       }));
       toast.success(t('fixingOfflineRecord') || 'Fixing offline record...', {
         icon: '🔧',
@@ -195,7 +231,7 @@ export default function MorphoCheckPro() {
       setError('');
       setActiveTab('form');
     }
-  }, [editingItem, t]);
+  }, [editingItem, t, setFormData]);
 
   useEffect(() => {
     if (formData.birthDate) {
@@ -292,6 +328,7 @@ export default function MorphoCheckPro() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
 
     // Front tekshiruvlar...
@@ -416,7 +453,7 @@ export default function MorphoCheckPro() {
         setEditingItem(null);
         toast.success('Corrected and synced!');
       }
-      localStorage.removeItem(FORM_DRAFT_KEY);
+      discardDraft();
       setResults(raw);
       setActiveTab('results');
     } catch (err) {
@@ -461,6 +498,13 @@ export default function MorphoCheckPro() {
       fatPercent: '',
       fatMass: '',
       ffmMeasuredKg: '',
+      armRightLeanKg: '',
+      armLeftLeanKg: '',
+      legRightLeanKg: '',
+      legLeftLeanKg: '',
+      biaSource: '',
+      biaFfmSource: '',
+      biaSegmentalLeanSource: '',
       muscleMass: '',
       boneMass: '',
       acm: '',
@@ -665,7 +709,17 @@ export default function MorphoCheckPro() {
   return (
     <div className="mc-analysis-page">
       <div className="container my-4 mc-analysis-content">
-        <AnalysisPageHeader showingResults={activeTab !== 'form'} />
+        <div className="analysis-toolbar">
+          <AnalysisPageHeader showingResults={activeTab !== 'form'} />
+          <LocalFormDataControls
+            policy={policy}
+            onPolicyChange={updatePolicy}
+            onClear={clearLocalData}
+            pendingCount={pendingCount}
+            busy={loading || isSyncing}
+            storageError={storageError}
+          />
+        </div>
         {activeTab === 'form' ? (
           <InputForm
             formData={formData}

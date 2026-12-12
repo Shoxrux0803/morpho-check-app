@@ -60,6 +60,8 @@ import {
   MyLocation,
   Search,
   WarningAmber,
+  ArrowForwardRounded,
+  CalendarTodayRounded,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -78,17 +80,12 @@ import LogoutConfirmDialog from '../components/LogoutConfirmDialog';
 import {
   PAGE_LABELS,
   formatPanelDate,
-  HEADER_LABELS,
   RESEARCH_TYPE_OPTIONS,
   ADMIN_REPORT_LABELS,
   ADMIN_REPORT_COLUMN_KEYS,
   CONFIRM_MESSAGES,
 } from './superAdmin/i18n';
-import {
-  GlassPaper,
-  scrollableContentSx,
-  blurActiveElement,
-} from './superAdmin/ui';
+import { GlassPaper, blurActiveElement } from './superAdmin/ui';
 import {
   formatReportDate,
   escapeExcelCell,
@@ -100,7 +97,7 @@ import '../styles/superadmin.css';
 
 const SuperAdminPage = () => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isWideScreen = useMediaQuery(theme.breakpoints.up('lg'));
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -173,8 +170,6 @@ const SuperAdminPage = () => {
     is_restricted: 0,
   });
   const [showAdminPassword, setShowAdminPassword] = useState(false);
-  const [showCurrentAdminPassword, setShowCurrentAdminPassword] =
-    useState(false);
   const [boundaryIndex, setBoundaryIndex] = useState(null);
   const [mahallaOptions, setMahallaOptions] = useState([]);
   const [mahallaLoading, setMahallaLoading] = useState(false);
@@ -193,7 +188,6 @@ const SuperAdminPage = () => {
   const normalizeAdminForm = (admin = {}) => ({
     name: admin.name || '',
     email: admin.email || '',
-    plain_password: admin.plain_password || '',
     password: '',
     confirmPassword: '',
     role: admin.role || 'admin',
@@ -1536,7 +1530,6 @@ const SuperAdminPage = () => {
     setCurrentAdmin,
     setDashFilters,
     setShowAdminPassword,
-    setShowCurrentAdminPassword,
     setViewRow,
     stats,
     statsLoading,
@@ -1560,479 +1553,189 @@ const SuperAdminPage = () => {
   ];
 
   const isMapTab = activeTab === 2;
+  const refreshing = [0, 1, 2].includes(activeTab)
+    ? statsLoading || adminsLoading
+    : activeTab === 3
+      ? adminsLoading
+      : activeTab === 4
+        ? deletedLoading
+        : activeTab === 6
+          ? auditLoading
+          : activeTab === 7
+            ? backupLoading
+            : false;
+
+  const refreshLabel =
+    {
+      uz: 'Yangilash',
+      en: 'Refresh',
+      ru: 'Обновить',
+      kz: 'Жаңарту',
+      ky: 'Жаңыртуу',
+      tg: 'Навсозӣ',
+      tm: 'T?zele',
+      tr: 'Yenile',
+    }[lang] || 'Refresh';
+  const refreshCurrentTab = () => {
+    if ([0, 1, 2].includes(activeTab)) {
+      fetchDashboardStats(dashFilters);
+      fetchAdmins();
+    } else if (activeTab === 3) fetchAdmins();
+    else if (activeTab === 4) {
+      fetchDeletedAnalyses();
+      fetchDeletedAdmins();
+    } else if (activeTab === 6) fetchAuditLogs();
+    else if (activeTab === 7) fetchBackups();
+  };
+  const openLogout = () => {
+    blurActiveElement();
+    setLogoutDialogOpen(true);
+  };
+  const initials = (user.name || 'SA')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('');
 
   return (
     <Box
       className="superadmin-page"
       data-mode={isDark ? 'dark' : 'light'}
-      sx={{
-        bgcolor: 'background.default',
-        height: isMapTab && !isMobile ? 'calc(100vh - 64px)' : 'auto',
-        minHeight: isMapTab && !isMobile ? 'calc(100vh - 64px)' : '100vh',
-        pb: isMapTab && !isMobile ? 0 : 10,
-        overflow: isMapTab && !isMobile ? 'hidden' : 'auto',
-        display: isMapTab && !isMobile ? 'flex' : 'block',
-        flexDirection: 'column',
-      }}
+      data-map={isMapTab && isWideScreen ? 'true' : undefined}
     >
-      <Container
-        maxWidth={false}
-        sx={{
-          py: isMapTab && !isMobile ? 1.5 : { xs: 1, md: 1.5 },
-          pr: { xs: 1.5, sm: 2, md: 4 },
-          pl: { xs: 1.5, sm: 2, md: '324px' },
-          maxWidth: '100%',
-          height: isMapTab && !isMobile ? '100%' : 'auto',
-          display: isMapTab && !isMobile ? 'flex' : 'block',
-          flexDirection: 'column',
-          minHeight: 0,
-        }}
-      >
-        <Stack
-          direction="column"
-          spacing={isMapTab ? 1.5 : 3}
-          alignItems="stretch"
-          sx={{
-            height: isMapTab && !isMobile ? '100%' : 'auto',
-            minHeight: 0,
-            flex: isMapTab && !isMobile ? 1 : 'auto',
-          }}
-        >
-          {/* Sidebar Tabs */}
-          <Box
-            sx={{
-              width: { xs: '100%', md: 276 },
-              minWidth: { md: 276 },
-              maxWidth: { md: 276 },
-              flexShrink: 0,
-              position: { md: 'fixed' },
-              top: { md: 88 },
-              left: { md: 24 },
-              zIndex: { md: 10 },
-              height: { md: 'calc(100vh - 104px)' },
-              isolation: 'isolate',
-            }}
-          >
-            <GlassPaper
-              sx={{
-                p: { xs: 1, sm: 1.35, md: 1.5 },
-                display: { md: 'flex' },
-                flexDirection: { md: 'column' },
-                height: { md: '100%' },
-                overflow: { xs: 'hidden', md: 'hidden' },
-                border: '1px solid',
-                borderColor: isDark
-                  ? 'rgba(255,255,255,0.10)'
-                  : 'rgba(100,116,139,0.12)',
-                boxShadow: isDark
-                  ? '0 18px 48px rgba(0,0,0,0.34)'
-                  : '0 18px 48px rgba(100,116,139,0.09)',
-                borderRadius: '22px',
-                background: isDark ? '#111e2d' : '#ffffff',
-              }}
-            >
-              <Box
-                sx={{
-                  p: { xs: 1, md: 1.2 },
-                  mb: { xs: 1, md: 1.5 },
-                  textAlign: { xs: 'left', md: 'center' },
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: { xs: 'flex-start', md: 'center' },
-                  gap: { xs: 1.25, md: 0 },
-                  flexDirection: { xs: 'row', md: 'column' },
-                  borderBottom: '1px solid',
-                  borderColor: isDark ? '#243447' : '#e7edf2',
-                  pb: 2.5,
-                }}
-              >
-                <Avatar
-                  sx={{
-                    width: { xs: 44, md: 54 },
-                    height: { xs: 44, md: 54 },
-                    margin: { xs: 0, md: '0 auto 12px' },
-                    bgcolor: 'primary.main',
-                    background: 'linear-gradient(135deg, #0f766e, #0891b2)',
-                    color: '#fff',
-                    borderRadius: '16px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                    fontSize: { xs: '0.9rem', md: '1.08rem' },
-                  }}
-                >
-                  SA
-                </Avatar>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography
-                    variant="h6"
-                    fontWeight={700}
-                    noWrap
-                    sx={{ fontSize: { xs: '0.98rem', md: '1.08rem' } }}
-                  >
-                    {user.name}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    noWrap
-                    sx={{ display: 'block' }}
-                  >
-                    {pt('adminManagement')}
-                  </Typography>
-                </Box>
+      <Container maxWidth={false} disableGutters className="sa-container">
+        <Box className="sa-layout">
+          <Box component="aside" className="sa-sidebar">
+            <Box className="sa-sidebar-brand">
+              <Box className="sa-brand-mark">
+                <AutoGraph />
               </Box>
-
-              {/* Custom Nav Items with framer-motion layoutId sliding active state */}
-              <Box
-                component="nav"
-                aria-label="Super Admin"
-                sx={{
-                  display: 'flex',
-                  flexDirection: isMobile ? 'row' : 'column',
-                  gap: 0.75,
-                  overflowX: isMobile ? 'auto' : 'hidden',
-                  overflowY: isMobile ? 'hidden' : 'auto',
-                  pb: isMobile ? 1.5 : 0,
-                  flex: { md: '1 1 auto' },
-                  minHeight: { md: 0 },
-                  '&::-webkit-scrollbar': { display: 'none' },
-                  scrollbarWidth: 'none',
-                }}
-              >
-                {tabItems.map((item, index) => {
-                  const isSelected = activeTab === index;
-                  return (
-                    <Box
-                      key={index}
-                      component={motion.button}
-                      type="button"
-                      aria-current={isSelected ? 'page' : undefined}
-                      className="superadmin-nav-item"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        window.dispatchEvent(new CustomEvent('close-ai-chat'));
-                        setActiveTab(index);
-                      }}
-                      whileHover={{ scale: 1.015 }}
-                      whileTap={{ scale: 0.985 }}
-                      sx={{
-                        position: 'relative',
-                        isolation: 'isolate',
-                        border: 0,
-                        background: 'transparent',
-                        flexShrink: 0,
-                        font: 'inherit',
-                        textAlign: 'left',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: { xs: 'center', md: 'flex-start' },
-                        px: { xs: 2, md: 2.25 },
-                        py: { xs: 1, md: 1.15 },
-                        borderRadius: 3,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        color: isSelected
-                          ? '#ffffff'
-                          : isDark
-                            ? 'rgba(255, 255, 255, 0.7)'
-                            : 'rgba(15, 118, 110, 0.8)',
-                        transition: 'color 0.25s ease',
-                        userSelect: 'none',
-                      }}
-                    >
-                      {/* Sliding Gradient Background for Active Tab */}
-                      {isSelected && (
-                        <Box
-                          component={motion.div}
-                          layoutId="activeTabIndicator"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 380,
-                            damping: 30,
-                          }}
-                          sx={{
-                            position: 'absolute',
-                            inset: 0,
-                            borderRadius: 3,
-                            background:
-                              'linear-gradient(110deg, #0f766e 0%, #0891b2 100%)',
-                            boxShadow: '0 4px 14px rgba(8, 145, 178, 0.18)',
-                            zIndex: -1,
-                          }}
-                        />
-                      )}
-
-                      {/* Inactive Hover / Border style */}
-                      {!isSelected && (
-                        <Box
-                          sx={{
-                            position: 'absolute',
-                            inset: 0,
-                            borderRadius: 3,
-                            border: '1px solid',
-                            borderColor: isDark
-                              ? 'rgba(255,255,255,0.06)'
-                              : 'rgba(15,118,110,0.08)',
-                            bgcolor: isDark
-                              ? 'rgba(255,255,255,0.01)'
-                              : 'rgba(15,118,110,0.01)',
-                            zIndex: -2,
-                            opacity: 0,
-                            transition: 'opacity 0.2s ease',
-                            '&:hover': {
-                              opacity: 1,
-                            },
-                          }}
-                        />
-                      )}
-
-                      <Box
-                        sx={{
-                          mr: 1.25,
-                          display: 'flex',
-                          alignItems: 'center',
-                          opacity: isSelected ? 1 : 0.8,
-                        }}
-                      >
-                        {item.icon}
-                      </Box>
-                      <Typography
-                        variant="body2"
-                        fontWeight={600}
-                        sx={{ fontSize: '0.82rem' }}
-                      >
-                        {item.label}
-                      </Typography>
-                    </Box>
-                  );
-                })}
+              <Box>
+                <Typography className="sa-brand-name">
+                  MorphoCheck<span>PRO</span>
+                </Typography>
+                <Typography className="sa-brand-caption">
+                  {pt('adminManagement')}
+                </Typography>
               </Box>
-
-              <Box
-                mt="auto"
-                pt={1.2}
-                borderTop={
-                  isDark
-                    ? '1px solid rgba(255,255,255,0.08)'
-                    : '1px solid rgba(0,0,0,0.05)'
-                }
+              <IconButton
+                className="sa-mobile-logout"
+                aria-label={pt('logout')}
+                onClick={openLogout}
               >
-                <Button
-                  fullWidth
-                  color="error"
-                  startIcon={<Logout />}
-                  onClick={() => {
-                    blurActiveElement();
-                    setLogoutDialogOpen(true);
-                  }}
-                  sx={{
-                    minHeight: 42,
-                    borderRadius: 999,
-                    justifyContent: 'flex-start',
-                    px: 1.6,
-                    fontSize: '0.8rem',
-                  }}
-                >
-                  {pt('logout')}
-                </Button>
+                <Logout fontSize="small" />
+              </IconButton>
+            </Box>
+            <Box className="sa-profile">
+              <Avatar className="sa-profile-avatar">{initials}</Avatar>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography className="sa-profile-name" noWrap>
+                  {user.name}
+                </Typography>
+                <Typography className="sa-profile-role">
+                  {t('roleSuperAdmin')}
+                </Typography>
               </Box>
-            </GlassPaper>
-          </Box>
-
-          {/* Main Content Area */}
-          <Box
-            className="superadmin-content"
-            sx={{
-              ...scrollableContentSx,
-              width: '100%',
-              height: isMapTab && !isMobile ? '100%' : 'auto',
-              display: isMapTab && !isMobile ? 'flex' : 'block',
-              flexDirection: 'column',
-              overflowX: isMapTab && !isMobile ? 'hidden' : 'auto',
-              minHeight: 0,
-              flex: isMapTab && !isMobile ? 1 : 'auto',
-            }}
-          >
-            {/* Premium Header */}
+              <Box className="sa-profile-dot" />
+            </Box>
             <Box
-              className="superadmin-header"
-              component={motion.div}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', lg: 'row' },
-                justifyContent: 'space-between',
-                alignItems: { xs: 'flex-start', lg: 'center' },
-                gap: 1.5,
-                mb: 1.5,
-                p: { xs: 2, md: 2.5 },
-                borderRadius: 3,
-                background: isDark
-                  ? 'linear-gradient(135deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.4) 100%)'
-                  : 'linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(240, 253, 250, 0.5) 100%)',
-                border: '1px solid',
-                borderColor: isDark
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'rgba(15, 118, 110, 0.08)',
-                backdropFilter: 'blur(15px)',
-                boxShadow: isDark
-                  ? '0 10px 30px rgba(0,0,0,0.15)'
-                  : '0 10px 30px rgba(100, 116, 139, 0.02)',
-              }}
+              component="nav"
+              aria-label={t('roleSuperAdmin')}
+              className="sa-navigation"
             >
-              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
-                <Typography
-                  variant="h5"
-                  fontWeight={700}
-                  sx={{
-                    background: isDark
-                      ? 'linear-gradient(90deg, #38bdf8 0%, #2dd4bf 100%)'
-                      : 'linear-gradient(90deg, #0f766e 0%, #2563eb 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {tabItems[activeTab].label}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  {formatPanelDate(new Date(), lang)}
-                </Typography>
-              </Box>
-
-              {/* Quick System Stats */}
-              <Stack
-                direction="row"
-                spacing={1.5}
-                useFlexGap
-                sx={{
-                  width: { xs: '100%', lg: 'auto' },
-                  maxWidth: '100%',
-                  flexWrap: 'wrap',
-                  overflowX: 'hidden',
-                  py: 0.2,
-                }}
-              >
-                {[
-                  {
-                    label: HEADER_LABELS[lang]?.totalAdmins,
-                    value:
-                      adminReportSummary.admins +
-                      adminReportSummary.researchers,
-                    icon: <People sx={{ fontSize: 16 }} />,
-                    color: 'primary',
-                  },
-                  {
-                    label: HEADER_LABELS[lang]?.systemStatus,
-                    value: HEADER_LABELS[lang]?.active,
-                    icon: <Security sx={{ fontSize: 16 }} />,
-                    color: 'success',
-                  },
-                  {
-                    label: HEADER_LABELS[lang]?.database,
-                    value: HEADER_LABELS[lang]?.optimal,
-                    icon: <Storage sx={{ fontSize: 16 }} />,
-                    color: 'info',
-                  },
-                ].map((stat, idx) => (
+              {tabItems.map((item, index) => (
+                <React.Fragment key={item.label}>
+                  {[3, 5, 8].includes(index) && (
+                    <Box className="sa-nav-divider" />
+                  )}
                   <Box
-                    key={idx}
-                    component={motion.div}
-                    whileHover={{ y: -2, scale: 1.01 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                      maxWidth: '100%',
-                      px: 1.5,
-                      py: 0.5,
-                      borderRadius: 2,
-                      bgcolor: isDark
-                        ? 'rgba(30, 41, 59, 0.5)'
-                        : 'rgba(255, 255, 255, 0.9)',
-                      border: '1px solid',
-                      borderColor: isDark
-                        ? 'rgba(255, 255, 255, 0.05)'
-                        : 'rgba(0, 0, 0, 0.04)',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.01)',
+                    component="button"
+                    type="button"
+                    className="superadmin-nav-item"
+                    aria-current={activeTab === index ? 'page' : undefined}
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent('close-ai-chat'));
+                      setActiveTab(index);
                     }}
                   >
-                    <Avatar
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        bgcolor: `${stat.color}.light`,
-                        color: `${stat.color}.main`,
-                      }}
-                    >
-                      {stat.icon}
-                    </Avatar>
-                    <Box
-                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-                    >
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ fontSize: '0.68rem', fontWeight: 600 }}
-                      >
-                        {stat.label}:
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        fontWeight={800}
-                        color="text.primary"
-                      >
-                        {stat.value}
-                      </Typography>
-                    </Box>
+                    <Box className="sa-nav-icon">{item.icon}</Box>
+                    <Typography component="span" className="sa-nav-label">
+                      {item.label}
+                    </Typography>
+                    {index === 3 && admins.length > 0 && (
+                      <Box component="span" className="sa-nav-count">
+                        {admins.length}
+                      </Box>
+                    )}
+                    {activeTab === index && (
+                      <ArrowForwardRounded className="sa-nav-arrow" />
+                    )}
                   </Box>
-                ))}
-              </Stack>
+                </React.Fragment>
+              ))}
             </Box>
+            <Box className="sa-sidebar-footer">
+              <Button startIcon={<Logout />} onClick={openLogout}>
+                {pt('logout')}
+              </Button>
+              <Typography>MORPHOCHECK PRO</Typography>
+            </Box>
+          </Box>
 
-            <AnimatePresence>
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 15, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 300,
-                  damping: 28,
-                  mass: 0.8,
-                }}
-                style={{
-                  width: '100%',
-                  height: isMapTab && !isMobile ? '100%' : 'auto',
-                  display: isMapTab && !isMobile ? 'flex' : 'block',
-                  flexDirection: 'column',
-                  minHeight: 0,
-                  flex: isMapTab && !isMobile ? 1 : 'auto',
-                }}
-              >
-                <Box
-                  sx={{
-                    width: '100%',
-                    minWidth: 0,
-                    height: isMapTab && !isMobile ? '100%' : 'auto',
-                    display: isMapTab && !isMobile ? 'flex' : 'block',
-                    flexDirection: 'column',
-                    minHeight: 0,
-                    flex: isMapTab && !isMobile ? 1 : 'auto',
-                  }}
-                >
-                  <SuperAdminTabContent {...tabContentProps} />
+          <Box component="main" className="superadmin-content">
+            <Box component="header" className="superadmin-header">
+              <Box className="sa-heading">
+                <Typography className="sa-breadcrumb">
+                  {pt('adminManagement')}
+                  <span>/</span>
+                  {tabItems[activeTab].label}
+                </Typography>
+                <Typography component="h1" className="sa-page-title">
+                  {tabItems[activeTab].label}
+                </Typography>
+              </Box>
+              <Box className="sa-header-actions">
+                <Box className="sa-date">
+                  <CalendarTodayRounded />
+                  <Typography>{formatPanelDate(new Date(), lang)}</Typography>
                 </Box>
+                {[0, 1, 2, 3, 4, 6, 7].includes(activeTab) && (
+                  <IconButton
+                    className={`sa-refresh${refreshing ? ' is-refreshing' : ''}`}
+                    disabled={refreshing}
+                    aria-label={refreshLabel}
+                    title={refreshLabel}
+                    onClick={refreshCurrentTab}
+                  >
+                    <Refresh />
+                  </IconButton>
+                )}
+                {activeTab !== 3 && (
+                  <Button
+                    className="sa-manage-button"
+                    onClick={() => setActiveTab(3)}
+                    endIcon={<ArrowForwardRounded />}
+                  >
+                    {pt('admins')}
+                  </Button>
+                )}
+              </Box>
+            </Box>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                className="sa-tab-panel"
+                key={activeTab}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+              >
+                <SuperAdminTabContent {...tabContentProps} />
               </motion.div>
             </AnimatePresence>
           </Box>
-        </Stack>
+        </Box>
 
         <Dialog
           open={adminDialogOpen}
@@ -2070,36 +1773,6 @@ const SuperAdminPage = () => {
                     setAdminForm({ ...adminForm, email: e.target.value })
                   }
                 />
-
-                {currentAdmin && (
-                  <TextField
-                    label={pt('currentPassword')}
-                    type={showCurrentAdminPassword ? 'text' : 'password'}
-                    fullWidth
-                    disabled
-                    value={adminForm.plain_password || pt('unknown')}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            onClick={() =>
-                              setShowCurrentAdminPassword(
-                                !showCurrentAdminPassword
-                              )
-                            }
-                            edge="end"
-                          >
-                            {showCurrentAdminPassword ? (
-                              <VisibilityOff />
-                            ) : (
-                              <Visibility />
-                            )}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                )}
 
                 <TextField
                   label={

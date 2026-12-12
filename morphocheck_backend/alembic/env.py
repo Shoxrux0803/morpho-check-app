@@ -38,9 +38,12 @@ load_dotenv(BACKEND_DIR / ".env")
 from models.audit import AuditLog  # noqa: F401
 from models.auth_device import LoginVerificationCode, TrustedLoginDevice  # noqa: F401
 from models.base import Base  # noqa: F401
+from models.blocked_ip import BlockedIP  # noqa: F401
 from models.chat import ChatMessage  # noqa: F401
 from models.clinical import ClinicalSetting  # noqa: F401
 from models.payment import Payment  # noqa: F401
+from models.security_event import SecurityEvent  # noqa: F401
+from models.settings import RoleSettings  # noqa: F401
 from models.user import User  # noqa: F401
 from models.userdata import PatientAnalysis, ResearchRecord  # noqa: F401
 
@@ -58,7 +61,7 @@ def _get_database_url() -> str:
     """
     url = os.getenv("DATABASE_URL", "")
 
-    if not url or url.startswith("sqlite"):
+    if not url:
         # Dev rejimi: SQLite
         db_path = BACKEND_DIR / "morphocheck.db"
         return f"sqlite:///{db_path}"
@@ -78,7 +81,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # DATABASE_URL ni dinamik o'rnatish
-config.set_main_option("sqlalchemy.url", _get_database_url())
+config.set_main_option("sqlalchemy.url", _get_database_url().replace("%", "%%"))
 
 
 # ------------------------------------------------------------

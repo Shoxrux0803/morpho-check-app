@@ -33,7 +33,7 @@ def test_admin_import_template_headers_map_back_to_import_fields():
     headers = [cell.value for cell in wb["Маълумотлар"][1]]
     fields = [field for field, _header, _sample in IMPORT_TEMPLATE_COLUMNS]
 
-    assert all(header != field for header, field in zip(headers, fields))
+    assert all(header != field for header, field in zip(headers, fields, strict=False))
     assert all("_" not in header for header in headers)
     assert "parents_phone" not in fields
     assert [parse_import_header_field(header) for header in headers] == fields
@@ -50,7 +50,7 @@ def test_admin_import_template_matches_report_source_column_order():
     template_report_fields = [
         field
         for field in fields
-        if field not in {"age_months", "age_days"}
+        if field not in {"age_months", "age_days", "body_composition_raw"}
     ]
 
     assert template_report_fields == report_source_fields

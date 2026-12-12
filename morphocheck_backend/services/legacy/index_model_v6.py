@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 MODEL = json.loads(
-    (Path(__file__).resolve().parents[1] / "data/index_model_v6.json").read_text(
+    (Path(__file__).resolve().parents[2] / "data/legacy/index_model_v6.json").read_text(
         encoding="utf-8-sig"
     )
 )
@@ -37,6 +37,24 @@ def normalize_sex(value):
         "qiz": "female",
         "m": "male",
         "f": "female",
+        "ўғиллар": "male",
+        "ўғил бола": "male",
+        "ўғил болалар": "male",
+        "эркак": "male",
+        "o'g'illar": "male",
+        "ogillar": "male",
+        "o'g'il bola": "male",
+        "ogil bola": "male",
+        "қизлар": "female",
+        "қиз бола": "female",
+        "қиз болалар": "female",
+        "аёл": "female",
+        "qizlar": "female",
+        "qiz bola": "female",
+        "мальчик": "male",
+        "мальчики": "male",
+        "девочка": "female",
+        "девочки": "female",
     }.get(str(mapped).strip().lower(), str(mapped).strip().lower())
 
 
@@ -242,6 +260,6 @@ def category_for_score(key, value):
     definition = next(index for index in MODEL["indexes"] if index["id"].lower() == key)
     return next(
         code
-        for band, code in zip(definition["categories"], codes[key])
+        for band, code in zip(definition["categories"], codes[key], strict=False)
         if value >= band["min"]
     )

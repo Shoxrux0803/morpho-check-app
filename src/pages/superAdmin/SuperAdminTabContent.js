@@ -126,7 +126,6 @@ const SuperAdminTabContent = ({
   setCurrentAdmin,
   setDashFilters,
   setShowAdminPassword,
-  setShowCurrentAdminPassword,
   setViewRow,
   stats,
   statsLoading,
@@ -139,24 +138,26 @@ const SuperAdminTabContent = ({
       case 0:
         return (
           <Box>
-            <DashboardFilters
-              filters={dashFilters}
-              onFilterChange={setDashFilters}
-              onReset={() =>
-                setDashFilters({
-                  gender: '',
-                  region: '',
-                  age_min: 0,
-                  age_max: 100,
-                  bmi_min: 10,
-                  bmi_max: 50,
-                  somatotype: '',
-                  date_from: '',
-                  date_to: '',
-                })
-              }
-            />
             <SuperAdminDashboard
+              filterControls={
+                <DashboardFilters
+                  filters={dashFilters}
+                  onFilterChange={setDashFilters}
+                  onReset={() =>
+                    setDashFilters({
+                      gender: '',
+                      region: '',
+                      age_min: 0,
+                      age_max: 100,
+                      bmi_min: 10,
+                      bmi_max: 50,
+                      somatotype: '',
+                      date_from: '',
+                      date_to: '',
+                    })
+                  }
+                />
+              }
               stats={stats}
               statsLoading={statsLoading}
               admins={admins}
@@ -332,7 +333,6 @@ const SuperAdminTabContent = ({
                       setCurrentAdmin(null);
                       setAdminForm(normalizeAdminForm());
                       setShowAdminPassword(false);
-                      setShowCurrentAdminPassword(false);
                       setAdminDialogOpen(true);
                     }}
                     sx={{
@@ -554,7 +554,6 @@ const SuperAdminTabContent = ({
                                       '',
                                   });
                                   setShowAdminPassword(false);
-                                  setShowCurrentAdminPassword(false);
                                   setAdminDialogOpen(true);
                                 }}
                                 sx={{

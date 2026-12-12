@@ -11,18 +11,18 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = 'ba0934a9b02a'
 down_revision: Union[str, Sequence[str], None] = 'c3a845f199c5'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-
 def upgrade() -> None:
     """Upgrade schema."""
+    inspector = sa.inspect(op.get_bind())
+    existing_columns = {column['name'] for column in inspector.get_columns('patient_analysis')}
     with op.batch_alter_table('patient_analysis', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('play_preschool_engagement', sa.Text(), nullable=True))
-
+        if 'play_preschool_engagement' not in existing_columns:
+            batch_op.add_column(sa.Column('play_preschool_engagement', sa.Text(), nullable=True))
 
 def downgrade() -> None:
     """Downgrade schema."""

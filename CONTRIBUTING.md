@@ -6,7 +6,7 @@ MorphoCheck Pro loyihasiga hissa qo'shmoqchi bo'lganingiz uchun rahmat. Ushbu qo
 
 Kerakli vositalar:
 
-- Node.js 18 yoki undan yuqori
+- Node.js 22.16 yoki undan yuqori
 - npm 9 yoki undan yuqori
 - Python 3.11 yoki undan yuqori
 - Docker va Docker Compose, agar konteyner orqali ishlatmoqchi bo'lsangiz

@@ -39,8 +39,7 @@ async function parseError(resp) {
   }
 }
 
-const getAccessToken = () =>
-  localStorage.getItem('access_token') || localStorage.getItem('token') || '';
+const getAccessToken = () => localStorage.getItem('token') || '';
 
 async function downloadAuthenticatedFile(url, filename) {
   const resp = await fetch(url, {
@@ -310,7 +309,9 @@ export async function getUserProfile() {
 
   if (!resp.ok) {
     const msg = await parseError(resp);
-    throw new Error(msg);
+    const error = new Error(msg);
+    error.status = resp.status;
+    throw error;
   }
 
   const data = await resp.json();
@@ -1249,10 +1250,7 @@ export const AdminApi = {
 /* -------------------- RESEARCH API -------------------- */
 export const ResearchApi = {
   timeline: async (id) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const response = await fetch(
       `${API_BASE}${API_PREFIX}/research/${id}/timeline`,
       { headers: { Authorization: `Bearer ${token}` } }
@@ -1267,10 +1265,7 @@ export const ResearchApi = {
       if (v !== undefined && v !== null && v !== '') q.append(k, v.toString());
     });
     clampPageSize(q);
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/?${q.toString()}`,
       {
@@ -1280,17 +1275,14 @@ export const ResearchApi = {
     );
     if (!resp.ok) {
       const msg = await parseError(resp);
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { status: resp.status });
     }
     return resp.json();
   },
 
   /** Bitta yozuv */
   get: async (id) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -1303,10 +1295,7 @@ export const ResearchApi = {
 
   /** Yangi yozuv yaratish */
   create: async (data) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/`, {
       method: 'POST',
       headers: {
@@ -1324,10 +1313,7 @@ export const ResearchApi = {
 
   /** Yozuvni tahrirlash */
   update: async (id, data) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/${id}`, {
       method: 'PUT',
       headers: {
@@ -1345,10 +1331,7 @@ export const ResearchApi = {
 
   /** Soft delete */
   softDelete: async (id) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/${id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
@@ -1362,10 +1345,7 @@ export const ResearchApi = {
 
   /** Hard delete — faqat superadmin */
   bulkSoftDelete: async (ids) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/bulk/soft-delete`,
       {
@@ -1385,10 +1365,7 @@ export const ResearchApi = {
   },
 
   hardDelete: async (id) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/${id}/hard`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
@@ -1402,10 +1379,7 @@ export const ResearchApi = {
 
   /** Restore — faqat superadmin */
   bulkHardDelete: async (ids) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/bulk/hard-delete`,
       {
@@ -1425,10 +1399,7 @@ export const ResearchApi = {
   },
 
   restore: async (id) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/${id}/restore`,
       {
@@ -1445,10 +1416,7 @@ export const ResearchApi = {
 
   /** O'chirilganlar ro'yxati — faqat superadmin */
   bulkRestore: async (ids) => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(`${API_BASE}${API_PREFIX}/research/bulk/restore`, {
       method: 'POST',
       headers: {
@@ -1471,10 +1439,7 @@ export const ResearchApi = {
     });
     clampPageSize(q);
     if (!q.has('page_size')) q.set('page_size', String(MAX_API_PAGE_SIZE));
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/deleted/list?${q.toString()}`,
       {
@@ -1484,7 +1449,7 @@ export const ResearchApi = {
     );
     if (!resp.ok) {
       const msg = await parseError(resp);
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { status: resp.status });
     }
     return resp.json();
   },
@@ -1509,10 +1474,7 @@ export const ResearchApi = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') q.append(k, v.toString());
     });
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     q.set('_privacy_refresh', Date.now().toString());
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/export/xlsx?${q.toString()}`,
@@ -1537,10 +1499,7 @@ export const ResearchApi = {
     q.set('_privacy_refresh', Date.now().toString());
     const formData = new FormData();
     formData.append('file', file);
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/import/xlsx?${q.toString()}`,
       {
@@ -1559,10 +1518,7 @@ export const ResearchApi = {
 
   /** XLSX import template */
   downloadImportTemplate: async () => {
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const q = new URLSearchParams({
       _privacy_refresh: Date.now().toString(),
     });
@@ -1586,10 +1542,7 @@ export const ResearchApi = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') q.append(k, v.toString());
     });
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/export/dataset?${q.toString()}`,
       {
@@ -1610,10 +1563,7 @@ export const ResearchApi = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') q.append(k, v.toString());
     });
-    const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
-      '';
+    const token = localStorage.getItem('token') || '';
     const resp = await fetch(
       `${API_BASE}${API_PREFIX}/research/export/summary-docx?${q.toString()}`,
       {

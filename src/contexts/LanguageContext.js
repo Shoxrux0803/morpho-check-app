@@ -1,5 +1,6 @@
 // src/contexts/LanguageContext.js
 import React, { createContext, useContext, useState } from 'react';
+import { featureTranslations } from '../utils/featureTranslations';
 
 const LanguageContext = createContext(null);
 const DEFAULT_LANGUAGE = 'en';
@@ -186,9 +187,6 @@ const translations = {
     detailedIndices: 'Нишондиҳандаҳои муфассал',
     aiAdvice: 'Маслиҳатҳои AI',
     parentTipsTitle: 'MorphoAI: маслиҳатҳои кӯтоҳ барои волидон',
-    hmai: 'HMAI (Moslashuv)',
-    mii: 'MII (Integratsiya)',
-    adi: 'ADI (Nomutanosiblik)',
     morphologicalType: 'Навъи морфологӣ',
     biologicalAgeStatus: 'Синни биологӣ',
     secularTrend: 'Sekulyar trend',
@@ -994,9 +992,6 @@ const translations = {
     detailedIndices: "Batafsil ko'rsatkichlar",
     aiAdvice: 'AI maslahatlari',
     parentTipsTitle: 'MorphoAI: Ota-onalar uchun qisqa maslahatlar',
-    hmai: 'HMAI (Moslashuv)',
-    mii: 'MII (Integratsiya)',
-    adi: 'ADI (Nomutanosiblik)',
     morphologicalType: 'Morfologik tip',
     biologicalAgeStatus: 'Biologik yoshi',
     secularTrend: 'Sekulyar trend',
@@ -1802,9 +1797,6 @@ const translations = {
     detailedIndices: 'Детальные показатели',
     aiAdvice: 'Рекомендации ИИ',
     parentTipsTitle: 'MorphoAI: Краткие советы для родителей',
-    hmai: 'HMAI (Адаптация)',
-    mii: 'MII (Интеграция)',
-    adi: 'ADI (Диспропорция)',
     morphologicalType: 'Морфологический тип',
     biologicalAgeStatus: 'Биологический возраст',
     secularTrend: 'Секулярный тренд',
@@ -2609,9 +2601,6 @@ const translations = {
     detailedIndices: "Batafsil ko'rsatkichlar",
     aiAdvice: 'AI maslahatlari',
     parentTipsTitle: 'MorphoAI: Ota-onalar uchun qisqa maslahatlar',
-    hmai: 'HMAI (Moslashuv)',
-    mii: 'MII (Integratsiya)',
-    adi: 'ADI (Nomutanosiblik)',
     morphologicalType: 'Morfologik tip',
     biologicalAgeStatus: 'Biologik yoshi',
     secularTrend: 'Sekulyar trend',
@@ -3410,9 +3399,6 @@ const translations = {
     detailedIndices: 'Толық көрсеткіштер',
     aiAdvice: 'AI ұсыныстары',
     parentTipsTitle: 'MorphoAI: Ата-аналарға арналған қысқа кеңестер',
-    hmai: 'HMAI (Бейімделу)',
-    mii: 'MII (Интеграция)',
-    adi: 'ADI (Үйлесімсіздік)',
     morphologicalType: 'Морфологиялық тип',
     biologicalAgeStatus: 'Биологиялық жас',
     secularTrend: 'Секулярлы тренд',
@@ -4215,9 +4201,6 @@ const translations = {
     detailedIndices: 'Толук көрсөткүчтөр',
     aiAdvice: 'AI кеңештери',
     parentTipsTitle: 'MorphoAI: ата-энелер үчүн кыска кеңештер',
-    hmai: 'HMAI (Ыңгайлашуу)',
-    mii: 'MII (Интеграция)',
-    adi: 'ADI (Дисгармония)',
     morphologicalType: 'Морфологиялык тип',
     biologicalAgeStatus: 'Биологиялык жашы',
     secularTrend: 'Секулярдык тренд',
@@ -5019,9 +5002,6 @@ const translations = {
     detailedIndices: 'Ayrintili gostergeler',
     aiAdvice: 'AI onerileri',
     parentTipsTitle: 'MorphoAI: ebeveynler icin kisa oneriler',
-    hmai: 'HMAI (Uyum)',
-    mii: 'MII (Entegrasyon)',
-    adi: 'ADI (Uyumsuzluk)',
     morphologicalType: 'Morfolojik tip',
     biologicalAgeStatus: 'Biyolojik yasi',
     secularTrend: 'Sekuler trend',
@@ -5822,9 +5802,6 @@ const translations = {
     detailedIndices: 'Jikme-jik gorkezijiler',
     aiAdvice: 'AI maslahatlary',
     parentTipsTitle: 'MorphoAI: ene-atalar ucin gysga maslahatlar',
-    hmai: 'HMAI (Uygunlasma)',
-    mii: 'MII (Integrasiya)',
-    adi: 'ADI (Nomutanosiplik)',
     morphologicalType: 'Morfologik tip',
     biologicalAgeStatus: 'Biologik yasy',
     secularTrend: 'Sekulyar trend',
@@ -6468,8 +6445,15 @@ export function LanguageProvider({ children }) {
     localStorage.setItem('appLang', code);
   };
 
-  const t = (key) =>
-    translations[lang]?.[key] ?? translations[DEFAULT_LANGUAGE]?.[key] ?? key;
+  const t = (key, values = {}) => {
+    const text =
+      featureTranslations[lang]?.[key] ??
+      translations[lang]?.[key] ??
+      featureTranslations[DEFAULT_LANGUAGE]?.[key] ??
+      translations[DEFAULT_LANGUAGE]?.[key] ??
+      key;
+    return text.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+  };
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t, LANGUAGES }}>

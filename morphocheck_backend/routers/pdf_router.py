@@ -19,11 +19,11 @@ from services.analyze_service import (
     get_bmi_range_by_age_and_gender,
     get_ideal_weight_by_age_and_gender,
 )
-from services.clinical_service import clinical_service
 from services.body_composition_service import (
     calculate_body_composition,
     raw_body_composition_from_patient,
 )
+from services.clinical_service import clinical_service
 from services.consent_docx import generate_consent_docx
 from services.docx_services import generate_docx_report
 from services.ml_service import get_ml_predictions

@@ -1,3 +1,4 @@
+import MeasuredBIAFields from '../MeasuredBIAFields';
 import React, { useState } from 'react';
 import {
   Box,
@@ -652,12 +653,20 @@ const ResearcherForm = ({ onSuccess }) => {
 
                 <Grid item xs={12}>
                   {SL(tr('sectionChest'))}
+                  <MeasuredBIAFields
+                    value={formData.body_composition_raw || {}}
+                    onChange={(body_composition_raw) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        body_composition_raw,
+                      }))
+                    }
+                  />
                   <Grid container spacing={2}>
                     {[
                       ['chest_standing_height', tr('standingHeight')],
                       ['chest_sitting_height', tr('sittingHeight')],
                       ['weight', tr('weight')],
-                      ['ffm_measured_kg', 'FFM (kg)'],
                       ['trunk_length', tr('trunkLength')],
                       ['torso_length', tr('torsoLength')],
                       ['chest_circumference_pause', tr('chestPause')],

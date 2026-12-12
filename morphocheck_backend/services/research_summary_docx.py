@@ -1137,6 +1137,15 @@ def generate_research_summary_docx(
     note = doc.add_paragraph()
     note.add_run(_tr(lang, "note"))
 
+    from services.morphology_indices import regional_summary
+    from services.morphology_indices import text as morphology_text
+    labels = morphology_text(lang)
+    doc.add_paragraph(labels["note"])
+    morphology_rows = []
+    for row in regional_summary((getattr(r, "settlement", None), getattr(r, "morphology_indices", None)) for r in records):
+        morphology_rows.append([row["region"], labels[row["index"]], row["n"], _fmt(row["mean"], 3), row["reference_version"]])
+    _table(doc, ["Region", "Index", "N", "Mean", "Reference"], morphology_rows)
+
     buffer = io.BytesIO()
     doc.save(buffer)
     buffer.seek(0)

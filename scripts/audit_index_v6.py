@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "morphocheck_backend"))
-from services.index_model_v6 import MODEL, calculate_v6
+from services.legacy.index_model_v6 import MODEL, calculate_v6
 
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 SHEETS = [

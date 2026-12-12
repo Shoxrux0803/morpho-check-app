@@ -67,6 +67,7 @@ The easiest and recommended way to start MorphoCheck Pro in a production-like en
 2. **Configure Environment:**
    Copy the example environment files and adjust them if necessary.
    ```bash
+   cp .env.example .env
    cp morphocheck_backend/.env.example morphocheck_backend/.env
    ```
 
@@ -77,8 +78,8 @@ The easiest and recommended way to start MorphoCheck Pro in a production-like en
    *This single command will pull and start PostgreSQL, ClickHouse, MinIO, Redis, the FastAPI backend, and the React frontend.*
 
 4. **Access the Application:**
-   - Frontend Web App: `http://localhost:3000`
-   - Backend API Docs: `http://localhost:8000/docs`
+   - Frontend Web App (Docker): `http://localhost`
+   - Backend health (Docker): `http://localhost/api/health`
    - MinIO Console: `http://localhost:9001`
 
 ---
@@ -100,6 +101,7 @@ pip install -r requirements.txt
 Create a `.env` file in `morphocheck_backend/` with the following:
 ```env
 DATABASE_URL=sqlite:///./morphocheck.db
+SECRET_KEY=replace_with_at_least_32_random_characters
 CACHE_BACKEND=memory
 MINIO_SECURE=false
 ```
@@ -133,3 +135,16 @@ Critical variables located in `morphocheck_backend/.env`:
 ## 🛡️ License & Contact
 
 Developed for MorphoCheck platform. For support, issues, or contributions, please contact the repository administrator. All rights reserved.
+
+
+## Audit and configuration notes (2026-11-04)
+
+- Use Node.js 22.16+ and Python 3.11+.
+- Docker Compose reads the root `.env`. Set unique database, JWT, MinIO and ClickHouse secrets before running it.
+- The example root environment selects `nginx/http.conf` for local HTTP at `http://localhost`. For HTTPS, set `NGINX_CONFIG=./nginx/nginx.conf` and provide `nginx/ssl/nginx.crt` and `nginx/ssl/nginx.key`; configure your public hostname in `ALLOWED_HOSTS` and `CORS_ORIGINS`.
+- Internal database/cache/storage ports bind to loopback. The backend is available through the `/api` reverse proxy.
+- Backup API operations support file-based SQLite. PostgreSQL backups require `pg_dump`/`pg_restore`; the API returns 501 rather than backing up an unrelated SQLite file.
+- The five-example synthetic prediction models are disabled by default. `ENABLE_EXPERIMENTAL_PREDICTIONS=true` is for experiments, and does not establish clinical validation.
+- Backend tests create a temporary database and test secret before importing the application. They do not use the configured working database.
+- Existing plaintext password copies are cleared during backend startup. Old backups may still contain them; rotate affected account passwords and replace retained backups according to your retention policy.
+- See [the audit report](docs/AUDIT_2026-11-04.md) for evidence and remaining limitations.

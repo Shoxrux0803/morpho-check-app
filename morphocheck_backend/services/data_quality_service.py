@@ -68,7 +68,7 @@ def pearson_correlation(pairs: Iterable[tuple[float, float]]) -> Optional[float]
     if len(clean_pairs) < 2:
         return None
 
-    xs, ys = zip(*clean_pairs)
+    xs, ys = zip(*clean_pairs, strict=False)
     mean_x, mean_y = fmean(xs), fmean(ys)
     numerator = sum((x - mean_x) * (y - mean_y) for x, y in clean_pairs)
     denominator = sqrt(

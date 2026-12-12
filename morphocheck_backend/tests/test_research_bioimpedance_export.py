@@ -1,6 +1,8 @@
 from datetime import datetime
 from types import SimpleNamespace
 
+import pytest
+
 from routers.research_router import (
     RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS,
     _parse_research_date,
@@ -28,11 +30,21 @@ def _record(**overrides):
     return SimpleNamespace(**values)
 
 
+@pytest.mark.parametrize("ffm", [None, 13, 0, -1, float("nan"), float("inf")])
+def test_research_legacy_records_never_gain_new_indices_from_estimates(ffm):
+    record = _record(ffm_measured_kg=ffm)
+    actual = build_research_index_export_values(record, "en", estimate_missing_ffm=True)
+    assert actual["suyomi"] is actual["smmi"] is None
+    assert actual["suyomi_reason"] == "legacy_record"
+
+
 def test_research_export_calculates_all_bioimpedance_values():
     values = build_research_index_export_values(_record(), "en")
 
     assert list(values.keys())[:7] == RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS
-    assert all(values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS)
+    assert all(
+        values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS
+    )
     assert abs(values["fat_mass"] - 45.0 * values["fat_percent"] / 100) < 0.1
     assert 0 < values["tbw_percent"] < 100
     assert 0 < values["acm_percent"] <= 100
@@ -61,7 +73,10 @@ def test_research_bioimpedance_headers_are_localized_for_every_export_language()
     assert uz_labels["fat_percent"] == "\u0401\u0493 (%)"
     assert uz_labels["fat_mass"] == "\u0401\u0493 (\u043a\u0433)"
     assert uz_labels["muscle_mass"] == "\u041c\u0443\u0448\u0430\u043a (\u043a\u0433)"
-    assert uz_labels["visceral_fat"] == "\u0412\u0438\u0441\u0446\u0435\u0440\u0430\u043b \u0451\u0493"
+    assert (
+        uz_labels["visceral_fat"]
+        == "\u0412\u0438\u0441\u0446\u0435\u0440\u0430\u043b \u0451\u0493"
+    )
 
 
 def test_research_export_varies_acm_and_visceral_fat_across_records():
@@ -83,18 +98,20 @@ def test_research_export_varies_acm_and_visceral_fat_across_records():
     assert 1.0 <= values_2["visceral_fat"] <= 15.0
 
 
-def test_research_xlsx_field_order_places_tbw_after_mcri():
+def test_research_xlsx_field_order_keeps_both_morphology_indices_and_tbw():
     fields = get_research_xlsx_export_field_order()
 
     pop_index = fields.index("fat_popliteal")
     tvi_index = fields.index("tvi")
 
     assert fields[pop_index + 1 : tvi_index] == [
-        field for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS if field != "tbw_percent"
+        "z_h", "z_w", "z_bmi", "z_body_length", "centile", "corridor", "acm_percent",
+        "shoulder_ratio", "thigh_ratio",
     ]
-    assert fields[fields.index("mcri") + 1] == "tbw_percent"
+    assert "suyomi" in fields and "smmi" in fields
     assert fields.count("tbw_percent") == 1
-    assert fields[tvi_index - 1] == "visceral_fat"
+    assert fields[-1] == "tbw_percent"
+    assert fields[tvi_index - 1] == "thigh_ratio"
     assert fields[tvi_index] == "tvi"
 
 
@@ -120,8 +137,9 @@ def test_research_xlsx_export_calculations_and_attributes_are_complete_and_valid
             val = "10"
         elif field_name in index_values:
             val = index_values[field_name]
-            if field_name in {"hmai", "mii", "adi", "mcri"}:
-                assert val is None  # This record is 120 months, outside v6 scope.
+            from services.morphology_indices import MORPHOLOGY_EXPORT_KEYS
+            if field_name in MORPHOLOGY_EXPORT_KEYS:
+                assert index_values["suyomi"] is index_values["smmi"] is None
             else:
                 assert val is not None, f"Index calculation missing for {field_name}"
         else:
@@ -136,8 +154,14 @@ def test_research_xlsx_export_calculations_and_attributes_are_complete_and_valid
     assert 0.0 < index_values["tbw_percent"] < 90.0
     assert 40.0 <= index_values["acm_percent"] <= 70.0
     assert 1.0 <= index_values["visceral_fat"] <= 15.0
-    assert isinstance(index_values["corridor"], str) and len(index_values["corridor"]) > 0
-    assert isinstance(index_values["morphological_type"], str) and len(index_values["morphological_type"]) > 0
+    assert (
+        isinstance(index_values["corridor"], str) and len(index_values["corridor"]) > 0
+    )
+    assert (
+        isinstance(index_values["morphological_type"], str)
+        and len(index_values["morphological_type"]) > 0
+    )
+
 
 def test_research_export_uses_created_date_when_examination_date_is_missing():
     values = build_research_index_export_values(
@@ -145,7 +169,9 @@ def test_research_export_uses_created_date_when_examination_date_is_missing():
     )
 
     assert values["tvi"] == 20.0
-    assert all(values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS)
+    assert all(
+        values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS
+    )
     assert values["z_h"] is not None
 
 
@@ -156,8 +182,10 @@ def test_research_export_keeps_bmi_when_birth_date_is_missing():
     assert values["z_h"] is None
     # HMAI v6 requires age-specific z-scores; an incompatible legacy-scale
     # value must not be mixed into the same XLSX column when birth date is absent.
-    assert values["hmai"] is None
-    assert all(values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS)
+    assert values["suyomi"] is values["smmi"] is None
+    assert all(
+        values[field] is not None for field in RESEARCH_BIOIMPEDANCE_EXPORT_FIELDS
+    )
 
 
 def test_research_date_parser_accepts_legacy_import_formats():
